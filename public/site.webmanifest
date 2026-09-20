@@ -1,0 +1,16 @@
+{
+  "name": "BagSwap",
+  "short_name": "BagSwap",
+  "description": "PulseChain DEX interface",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0F0B08",
+  "theme_color": "#0F0B08",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
