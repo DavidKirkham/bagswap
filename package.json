@@ -1,0 +1,108 @@
+{
+  "name": "bagswap",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "BagSwap — PulseChain DEX interface and desktop app",
+  "author": "BagSwap",
+  "main": "electron/main.cjs",
+  "homepage": "./",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "desktop:dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "desktop:build": "npm run build && electron-builder --publish never",
+    "desktop:build:win": "npm run build && electron-builder --win nsis portable --x64 --publish never",
+    "desktop:build:mac": "npm run build && electron-builder --mac dmg --publish never",
+    "desktop:build:linux": "npm run build && electron-builder --linux AppImage --x64 --publish never",
+    "verify:pulsechain": "node scripts/verify-pulsechain.mjs",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.67.2",
+    "@uniswap/sdk-core": "^7.19.3",
+    "@uniswap/v2-sdk": "^4.21.4",
+    "jsbi": "^3.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0",
+    "viem": "^2.23.10",
+    "wagmi": "^2.14.13"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^34.3.0",
+    "electron-builder": "^25.1.8",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.1",
+    "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "com.bagswap.desktop",
+    "productName": "BagSwap",
+    "copyright": "Copyright © BagSwap contributors",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BagSwap",
+      "artifactName": "BagSwap-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "BagSwap-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.finance",
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Finance",
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "BagSwap-${version}.${ext}"
+    }
+  }
+}
