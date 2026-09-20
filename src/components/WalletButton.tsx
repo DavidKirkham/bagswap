@@ -4,6 +4,12 @@ import { PULSECHAIN_ID } from '@/config/chain'
 import { walletConnectConfigured } from '@/config/wagmi'
 import { shortenAddress } from '@/lib/currency'
 
+function connectorLabel(name: string): string {
+  if (name === 'Injected') return 'Browser wallet'
+  if (name === 'WalletConnect') return 'WalletConnect'
+  return name
+}
+
 export function WalletButton() {
   const { address, isConnected, chainId } = useAccount()
   const { connect, connectors, isPending, error } = useConnect()
@@ -50,13 +56,15 @@ export function WalletButton() {
                   }}
                   disabled={isPending}
                 >
-                  {connector.name === 'Injected' ? 'Browser wallet' : connector.name}
+                  {connectorLabel(connector.name)}
                 </button>
               ))}
             </div>
-            {!walletConnectConfigured ? (
+            {walletConnectConfigured ? (
+              <p className="hint">WalletConnect opens a QR code for mobile wallets (MetaMask, Rainbow, Trust, and others).</p>
+            ) : (
               <p className="hint">WalletConnect is disabled until you set VITE_WALLETCONNECT_PROJECT_ID.</p>
-            ) : null}
+            )}
             {error ? <p className="err">{error.message}</p> : null}
             <button type="button" className="close" onClick={() => setOpen(false)}>
               Close

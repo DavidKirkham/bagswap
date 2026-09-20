@@ -1,9 +1,11 @@
 import { Route, Routes } from 'react-router-dom'
 import { Header } from './components/Header'
+import { useDesktopProtocol } from './hooks/useDesktopProtocol'
 import { PoolPage } from './pages/PoolPage'
 import { SwapPage } from './pages/SwapPage'
 
 export function App() {
+  useDesktopProtocol()
   return (
     <div className="app-shell">
       <Header />

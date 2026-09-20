@@ -10,3 +10,12 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+interface Window {
+  bagswapDesktop?: {
+    isDesktop: boolean
+    platform: string
+    protocol?: string
+    onProtocolUrl?: (callback: (url: string) => void) => () => void
+  }
+}
