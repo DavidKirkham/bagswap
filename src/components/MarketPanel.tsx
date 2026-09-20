@@ -67,7 +67,7 @@ export function MarketPanel({
           </div>
           <div>
             <dt>LP fee</dt>
-            <dd>Quoted with Uniswap V2 0.30% fee math (see README)</dd>
+            <dd>PulseX V2 pair quote (0.30% Uniswap-compatible fee math)</dd>
           </div>
         </dl>
       ) : (

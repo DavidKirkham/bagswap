@@ -104,7 +104,7 @@ Typical Windows filenames:
 - `release/BagSwap-Setup-1.0.0.exe` — NSIS installer
 - `release/BagSwap-Portable-1.0.0.exe` — portable executable
 
-Building the Windows `.exe` from Linux/macOS requires [Wine](https://www.winehq.org/) (used by electron-builder for NSIS). On Windows, run `npm run desktop:build:win` directly.
+Building the Windows `.exe` from Linux/macOS requires [Wine](https://www.winehq.org/) (used by electron-builder for NSIS and rcedit). A 64-bit + 32-bit Wine install is needed (`wine32:i386` on Debian/Ubuntu). On Windows, run `npm run desktop:build:win` directly.
 
 ## Theme
 
