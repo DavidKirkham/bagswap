@@ -62,8 +62,7 @@ Router `WETH()` / `WPLS()` getters both reverted on the public RPC at verificati
 ## Web app
 
 ```bash
-cp .env.example .env
-# optional: set VITE_WALLETCONNECT_PROJECT_ID from https://cloud.reown.com
+cp .env.example .env          # optional local overrides
 npm install
 npm run dev
 ```
@@ -75,7 +74,7 @@ npm run build      # production web bundle -> dist/
 npm run preview    # serve the production bundle
 ```
 
-Injected browser wallets (MetaMask, Rabby, etc.) work without a WalletConnect id. WalletConnect QR / mobile wallets need `VITE_WALLETCONNECT_PROJECT_ID`.
+WalletConnect is enabled in production builds via committed `.env.production` (`VITE_WALLETCONNECT_PROJECT_ID`). Injected browser wallets (MetaMask, Rabby) also work without WalletConnect.
 
 ## Desktop app (Electron)
 
@@ -86,6 +85,15 @@ npm run desktop:dev
 ```
 
 Window title, tray tooltip, and app name are **BagSwap**.
+
+WalletConnect in the desktop app:
+
+- Project id is baked in at `vite build` time from `.env.production` (no extra env vars needed to run the `.exe`).
+- Connect Wallet shows **WalletConnect**, which opens the QR modal for mobile wallets.
+- Electron registers the custom URL scheme **`bagswap://`** (`app.setAsDefaultProtocolClient` + electron-builder `protocols`) so wallet apps can return a pairing URI.
+- `wc:`, `https:`, and common wallet schemes opened by the QR modal are sent to the OS with `shell.openExternal`.
+- Incoming `bagswap://` / `wc:` links are forwarded to the renderer over IPC (`protocol-url`). Pairing itself uses the WalletConnect v2 relay; the deep link mainly restores focus and passes a URI if a wallet redirects back.
+- WalletConnect `metadata.url` is `https://github.com/DavidKirkham/bagswap` because `file://` is not a valid WC verify origin.
 
 ### Build installers
 
@@ -101,8 +109,13 @@ npm run desktop:build         # current-platform defaults
 
 Typical Windows filenames:
 
-- `release/BagSwap-Setup-1.0.0.exe` — NSIS installer
-- `release/BagSwap-Portable-1.0.0.exe` — portable executable
+- `release/BagSwap-Setup-1.0.1.exe` — NSIS installer
+- `release/BagSwap-Portable-1.0.1.exe` — portable executable
+
+Public downloads (GitHub Releases):
+
+- https://github.com/DavidKirkham/bagswap/releases/download/v1.0.1/BagSwap-Setup-1.0.1.exe
+- https://github.com/DavidKirkham/bagswap/releases/download/v1.0.1/BagSwap-Portable-1.0.1.exe
 
 Building the Windows `.exe` from Linux/macOS requires [Wine](https://www.winehq.org/) (used by electron-builder for NSIS and rcedit). A 64-bit + 32-bit Wine install is needed (`wine32:i386` on Debian/Ubuntu). On Windows, run `npm run desktop:build:win` directly.
 
@@ -120,7 +133,6 @@ GNU GPL-3.0-or-later. Uniswap interface and SDK are GPL-3.0-or-later; this deriv
 
 ## Follow-ups
 
-- Provide a Reown/WalletConnect project id for mobile wallets.
 - Prefer a dedicated PulseChain RPC (the public endpoints can rate-limit).
 - Optional: quote PulseX V1 as a comparison path, or add other PulseChain AMMs.
 - Optional: signed Uniswap token-list hosting and analytics.

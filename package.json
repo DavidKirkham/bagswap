@@ -1,6 +1,6 @@
 {
   "name": "bagswap",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "BagSwap — PulseChain DEX interface and desktop app",
@@ -103,6 +103,12 @@
         "AppImage"
       ],
       "artifactName": "BagSwap-${version}.${ext}"
-    }
+    },
+    "protocols": [
+      {
+        "name": "BagSwap",
+        "schemes": ["bagswap"]
+      }
+    ]
   }
 }
