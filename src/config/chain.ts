@@ -62,3 +62,18 @@ export const pulsechain = defineChain({
 export const INITIAL_ALLOWED_SLIPPAGE = 50
 export const DEFAULT_DEADLINE_MINUTES = 20
 export const BIPS_BASE = 10_000n
+
+const RPC_STORAGE_KEY = 'bagswap.settings'
+
+export function rpcListFromSettings(): string[] {
+  let custom = ''
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(RPC_STORAGE_KEY)
+      if (raw) custom = String((JSON.parse(raw) as { customRpc?: string }).customRpc ?? '').trim()
+    }
+  } catch {
+    custom = ''
+  }
+  return [custom, ...DEFAULT_RPCS].filter((value, index, list) => Boolean(value) && list.indexOf(value) === index)
+}

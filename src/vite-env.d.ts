@@ -5,6 +5,10 @@ interface ImportMetaEnv {
   readonly VITE_PULSECHAIN_RPC?: string
   readonly VITE_PULSECHAIN_RPC_FALLBACK?: string
   readonly VITE_TOKEN_LIST_URL?: string
+  readonly VITE_FEE_RECIPIENT?: string
+  readonly VITE_FEE_BPS?: string
+  readonly VITE_LIFI_API_URL?: string
+  readonly VITE_LIFI_API_KEY?: string
 }
 
 interface ImportMeta {
@@ -17,5 +21,9 @@ interface Window {
     platform: string
     protocol?: string
     onProtocolUrl?: (callback: (url: string) => void) => () => void
+    switchApiFetch?: (
+      path: string,
+      init?: { method?: string; body?: string; headers?: Record<string, string> }
+    ) => Promise<{ ok: boolean; status: number; text: string }>
   }
 }

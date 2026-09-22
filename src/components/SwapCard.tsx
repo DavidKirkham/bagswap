@@ -1,215 +1,454 @@
 import { Percent } from '@uniswap/sdk-core'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { maxUint256 } from 'viem'
-import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
-import { ERC20_ABI, ROUTER_ABI, WPLS_ABI } from '@/config/abis'
-import { PULSEX_V2, WPLS_ADDRESS } from '@/config/chain'
+import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
+import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
+import { PULSEX_V2 } from '@/config/chain'
+import { getFeeConfig, splitFee, feePercentLabel } from '@/config/fees'
+import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
-import { formatAmount, parseTypedAmount } from '@/lib/format'
+import { useSwapTrade } from '@/hooks/useSwapTrade'
+import { formatAmount, formatRawAmount, parseTypedAmount } from '@/lib/format'
 import { priceImpactWarning, type BagTrade } from '@/lib/quotes'
 import { buildSwapCall, wrapKind } from '@/lib/swap'
+import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
+import { useLiFiQuote } from '@/hooks/useLiFiQuote'
+import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
+import { simulateWrite, revertReason } from '@/lib/simulate'
+import { recordLocalTx } from '@/lib/txLog'
+import { shortenAddress } from '@/lib/currency'
 import { ConfirmModal } from './ConfirmModal'
+import { CurrencyField } from './CurrencyField'
+import { LimitForm } from './LimitForm'
+import { OpenOrders } from './OpenOrders'
 import { SettingsMenu } from './SettingsMenu'
-import { TokenLogo } from './TokenLogo'
 import { TokenModal } from './TokenModal'
+import { TxStatus } from './TxStatus'
 
 export function SwapCard({
+  chainId,
   tokens,
   input,
   output,
   typed,
   field,
-  trade,
-  loading,
-  error,
   onInput,
   onOutput,
   onTyped,
-  onField
+  onField,
+  onQuote
 }: {
+  chainId: number
   tokens: ListedToken[]
   input: ListedToken
   output: ListedToken
   typed: string
   field: 'INPUT' | 'OUTPUT'
-  trade?: BagTrade
-  loading?: boolean
-  error?: string | null
   onInput: (token: ListedToken) => void
   onOutput: (token: ListedToken) => void
   onTyped: (value: string) => void
   onField: (field: 'INPUT' | 'OUTPUT') => void
+  onQuote?: (state: { lifi: LiFiQuote | null; loading: boolean; error: string | null }) => void
 }) {
+  const network = getNetwork(chainId)
+  const fee = getFeeConfig()
   const { address, isConnected } = useAccount()
-  const client = usePublicClient()
+  const { walletChainId } = useEnsureNetwork()
+  const client = usePublicClient({ chainId })
   const { writeContractAsync, isPending } = useWriteContract()
-  const { slippageBips, deadlineMinutes, expertMode } = useSettings()
-
+  const { sendTransactionAsync } = useSendTransaction()
+  const { slippageBips, deadlineMinutes, unlimitedApproval } = useSettings()
+  const [mode, setMode] = useState<'market' | 'limit'>('market')
   const [picking, setPicking] = useState<'INPUT' | 'OUTPUT' | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [typedConfirm, setTypedConfirm] = useState('')
   const [status, setStatus] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
-  const wrap = wrapKind(inputCurrency, outputCurrency)
-  const inputBalance = useCurrencyBalance(inputCurrency)
-  const outputBalance = useCurrencyBalance(outputCurrency)
+  const wrap = network.wrappedNative ? wrapKind(inputCurrency, outputCurrency) : null
+  const inputBalance = useCurrencyBalance(inputCurrency, chainId)
+  const outputBalance = useCurrencyBalance(outputCurrency, chainId)
 
+  const rawIn = parseTypedAmount(typed, field === 'INPUT' ? input.decimals : output.decimals) ?? 0n
+  const { feeAmount, netAmount } = fee.enabled && field === 'INPUT' && !wrap ? splitFee(rawIn, fee.bps) : { feeAmount: 0n, netAmount: rawIn }
+  const quoteTyped =
+    field === 'INPUT' && feeAmount > 0n ? formatRawAmount(netAmount, input.decimals).replace(/,/g, '') : typed
+
+  const { trade, loading: pulseLoading, error: pulseError } = useSwapTrade(
+    chainId === 369 && network.swapBackend === 'pulsex-v2' ? inputCurrency : undefined,
+    chainId === 369 && network.swapBackend === 'pulsex-v2' ? outputCurrency : undefined,
+    chainId === 369 ? quoteTyped : undefined,
+    field,
+    369
+  )
+
+  const {
+    quote: lifi,
+    loading: lifiLoading,
+    error: lifiError
+  } = useLiFiQuote({
+    enabled: network.swapBackend === 'lifi' && field === 'INPUT' && netAmount > 0n && !wrap,
+    chainId,
+    input,
+    output,
+    fromAmount: netAmount,
+    fromAddress: address,
+    slippageBips
+  })
+
+  useEffect(() => {
+    onQuote?.({ lifi, loading: lifiLoading, error: lifiError })
+  }, [lifi, lifiLoading, lifiError, onQuote])
+
+  const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
-  const shownOutput = field === 'OUTPUT' ? typed : trade ? formatAmount(trade.outputAmount) : wrap && typed ? typed : ''
-
+  const shownOutput = field === 'OUTPUT' ? typed : trade ? formatAmount(trade.outputAmount) : lifi ? formatRawAmount(BigInt(lifi.estimate.toAmount), output.decimals) : wrap && typed ? typed : ''
   const impact = priceImpactWarning(trade?.priceImpact)
-  const tooHigh = impact === 'blocked' && !expertMode
+  const needsTypedConfirm = impact === 'blocked' || impact === 'high'
 
-  async function ensureAllowance(tokenAddress: `0x${string}`, amount: bigint) {
+  async function payFee(token: ListedToken, amount: bigint) {
+    if (!fee.recipient || amount === 0n || !address || !client) return
+    if (token.isNative) {
+      const hash = await sendTransactionAsync({ to: fee.recipient, value: amount, chainId })
+      await client.waitForTransactionReceipt({ hash })
+      recordLocalTx({ hash, kind: 'swap', summary: `BagSwap fee ${feePercentLabel(fee.bps)}`, at: Date.now() })
+      return
+    }
+    const sim = await simulateWrite(client, {
+      account: address,
+      address: token.address as `0x${string}`,
+      abi: ERC20_ABI,
+      functionName: 'transfer',
+      args: [fee.recipient, amount]
+    })
+    if (!sim.ok) throw new Error(`Fee transfer would revert: ${sim.reason}`)
+    const hash = await writeContractAsync({
+      address: token.address as `0x${string}`,
+      abi: ERC20_ABI,
+      functionName: 'transfer',
+      args: [fee.recipient, amount],
+      chainId
+    })
+    await client.waitForTransactionReceipt({ hash })
+  }
+
+  async function ensureAllowance(tokenAddress: `0x${string}`, spender: `0x${string}`, amount: bigint) {
     if (!address || !client) return
     const allowance = await client.readContract({
       address: tokenAddress,
       abi: ERC20_ABI,
       functionName: 'allowance',
-      args: [address, PULSEX_V2.router]
+      args: [address, spender]
     })
     if (allowance >= amount) return
-    await writeContractAsync({
+    const approveAmount = unlimitedApproval ? maxUint256 : amount
+    const sim = await simulateWrite(client, {
+      account: address,
       address: tokenAddress,
       abi: ERC20_ABI,
       functionName: 'approve',
-      args: [PULSEX_V2.router, maxUint256]
+      args: [spender, approveAmount]
     })
+    if (!sim.ok) throw new Error(`Approve would revert: ${sim.reason}`)
+    const hash = await writeContractAsync({
+      address: tokenAddress,
+      abi: ERC20_ABI,
+      functionName: 'approve',
+      args: [spender, approveAmount],
+      chainId
+    })
+    await client.waitForTransactionReceipt({ hash })
+    recordLocalTx({ hash, kind: 'approve', summary: `Approve ${input.symbol}`, at: Date.now() })
   }
 
   async function executeWrap() {
-    const value = parseTypedAmount(typed, 18)
-    if (!value) return
-    if (wrap === 'wrap') {
-      await writeContractAsync({ address: WPLS_ADDRESS, abi: WPLS_ABI, functionName: 'deposit', value })
-    } else {
-      await writeContractAsync({ address: WPLS_ADDRESS, abi: WPLS_ABI, functionName: 'withdraw', args: [value] })
-    }
+    const value = parseTypedAmount(typed, input.decimals)
+    const wrapped = network.wrappedNative
+    if (!value || !client || !address || !wrapped) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    const hash =
+      wrap === 'wrap'
+        ? await writeContractAsync({
+            address: wrapped as `0x${string}`,
+            abi: WETH9_ABI,
+            functionName: 'deposit',
+            value,
+            chainId
+          })
+        : await writeContractAsync({
+            address: wrapped as `0x${string}`,
+            abi: WETH9_ABI,
+            functionName: 'withdraw',
+            args: [value],
+            chainId
+          })
+    await client.waitForTransactionReceipt({ hash })
+    setTxHash(hash)
+    recordLocalTx({
+      hash,
+      kind: 'wrap',
+      summary: wrap === 'wrap' ? `Wrap ${input.symbol}` : `Unwrap ${input.symbol}`,
+      at: Date.now()
+    })
   }
 
-  async function executeSwap() {
-    if (!trade || !address) return
-    const call = buildSwapCall(trade, slippageBips, address, deadlineMinutes)
-    const amountIn = BigInt(trade.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
-    if (!input.isNative) {
-      await ensureAllowance(input.address as `0x${string}`, amountIn)
+  async function executePulseSwap(current: BagTrade) {
+    if (!address || !client) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
+    const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
+    if (feeAmount > 0n) {
+      setStatus('Sending BagSwap fee…')
+      await payFee(input, feeAmount)
     }
-    await writeContractAsync({
+    if (!input.isNative) {
+      setStatus('Checking allowance…')
+      await ensureAllowance(input.address as `0x${string}`, PULSEX_V2.router, amountIn)
+    }
+    const sim = await simulateWrite(client, {
+      account: address,
+      address: PULSEX_V2.router,
+      abi: ROUTER_ABI,
+      functionName: call.methodName,
+      args: call.args,
+      value: BigInt(call.value)
+    })
+    if (!sim.ok) throw new Error(`Swap simulation reverted: ${sim.reason}`)
+    setStatus('Confirm swap in wallet…')
+    const hash = await writeContractAsync({
       address: PULSEX_V2.router,
       abi: ROUTER_ABI,
       functionName: call.methodName as 'swapExactETHForTokens',
       args: call.args as never,
-      value: BigInt(call.value)
+      value: BigInt(call.value),
+      chainId: 369
     } as never)
+    setTxHash(hash)
+    await client.waitForTransactionReceipt({ hash })
+    recordLocalTx({ hash, kind: 'swap', summary: `Swap ${input.symbol} → ${output.symbol}`, at: Date.now() })
+  }
+
+  async function executeLifi() {
+    if (!address || !client) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    setStatus('Refreshing aggregator quote…')
+    const route = await fetchLiFiQuote({
+      chainId,
+      fromToken: lifiTokenAddress(input),
+      toToken: lifiTokenAddress(output),
+      fromAmount: netAmount.toString(),
+      fromAddress: address,
+      slippageBips
+    })
+    if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
+    if (feeAmount > 0n) {
+      setStatus('Sending BagSwap fee…')
+      await payFee(input, feeAmount)
+    }
+    const spender = route.estimate.approvalAddress as `0x${string}` | undefined
+    if (!input.isNative && spender) {
+      setStatus('Checking allowance…')
+      await ensureAllowance(input.address as `0x${string}`, spender, netAmount)
+    }
+    try {
+      await client.call({
+        account: address,
+        to: route.transactionRequest.to,
+        data: route.transactionRequest.data,
+        value: BigInt(route.transactionRequest.value || '0')
+      })
+    } catch (err) {
+      throw new Error(`Swap simulation reverted: ${revertReason(err)}`)
+    }
+    setStatus('Confirm swap in wallet…')
+    const hash = await sendTransactionAsync({
+      to: route.transactionRequest.to,
+      data: route.transactionRequest.data,
+      value: BigInt(route.transactionRequest.value || '0'),
+      chainId
+    })
+    setTxHash(hash)
+    await client.waitForTransactionReceipt({ hash })
+    recordLocalTx({ hash, kind: 'swap', summary: `Aggregator swap ${input.symbol} → ${output.symbol}`, at: Date.now() })
   }
 
   async function onSubmit() {
+    setError(null)
+    setStatus(null)
+    setTxHash(null)
     try {
-      setStatus(null)
       if (wrap) {
         await executeWrap()
         setStatus('Wrap submitted.')
         return
       }
-      if (!trade) return
-      if (impact === 'high' && !window.confirm('Price impact is high. Continue?')) return
+      if (needsTypedConfirm && typedConfirm.trim().toUpperCase() !== 'CONFIRM') {
+        setConfirming(true)
+        return
+      }
       setConfirming(true)
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Transaction failed')
+      setError(err instanceof Error ? err.message : 'Transaction failed')
     }
   }
 
   async function onConfirm() {
     try {
-      await executeSwap()
+      if (needsTypedConfirm && typedConfirm.trim().toUpperCase() !== 'CONFIRM') {
+        setError('Type CONFIRM to proceed with high price impact.')
+        return
+      }
+      if (network.swapBackend === 'pulsex-v2' && trade) await executePulseSwap(trade)
+      else if (network.swapBackend === 'lifi') await executeLifi()
+      else throw new Error(`No verified swap backend on ${network.name}.`)
       setConfirming(false)
-      setStatus('Swap submitted. Check your wallet for confirmation.')
+      setStatus('Swap confirmed.')
       inputBalance.refetch()
       outputBalance.refetch()
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Transaction failed')
+      setError(err instanceof Error ? err.message : 'Transaction failed')
     }
   }
 
-  function flip() {
-    onInput(output)
-    onOutput(input)
-    onField(field === 'INPUT' ? 'OUTPUT' : 'INPUT')
-  }
+  const marketRate = trade ? trade.executionPrice.toSignificant(8) : lifi
+    ? (
+        Number(formatRawAmount(BigInt(lifi.estimate.toAmount), output.decimals).replace(/,/g, '')) /
+        Math.max(Number(formatRawAmount(netAmount, input.decimals).replace(/,/g, '')), 1e-18)
+      ).toPrecision(8)
+    : undefined
 
   const actionLabel = !isConnected
-    ? 'Connect wallet to swap'
-    : wrap === 'wrap'
-      ? 'Wrap PLS'
-      : wrap === 'unwrap'
-        ? 'Unwrap WPLS'
-        : loading
-          ? 'Fetching route…'
-          : tooHigh
-            ? 'Price impact too high'
-            : trade
-              ? 'Swap'
-              : typed
-                ? 'No route'
-                : 'Enter an amount'
+    ? 'Connect wallet'
+    : isConnected && walletChainId != null && walletChainId !== chainId
+      ? `Switch to ${network.name}`
+      : network.swapBackend === 'none' && !wrap
+        ? `Swaps not wired on ${network.name}`
+        : wrap === 'wrap'
+          ? 'Wrap'
+          : wrap === 'unwrap'
+            ? 'Unwrap'
+            : loading
+              ? 'Fetching route…'
+              : trade || lifi
+                ? 'Review swap'
+                : typed
+                  ? 'No route'
+                  : 'Enter an amount'
 
-  const disabled = !isConnected || isPending || (!wrap && (!trade || tooHigh || loading))
+  const canSwap = Boolean(wrap || (network.swapBackend !== 'none' && (trade || lifi)))
+  const wrongNetwork = Boolean(isConnected && walletChainId != null && walletChainId !== chainId)
+  const disabled = !isConnected || isPending || wrongNetwork || (!wrap && (!canSwap || loading))
 
   return (
     <section className="card-kraft swap-card">
       <header>
         <div>
           <h1>Swap</h1>
-          <p>Trade PulseChain assets through PulseX V2.</p>
+          <p>
+            {network.name} · chain {network.id} ·{' '}
+            {network.swapBackend === 'pulsex-v2' ? 'PulseX V2' : network.swapBackend === 'lifi' ? 'LI.FI aggregator' : 'no swap backend'}
+          </p>
         </div>
         <SettingsMenu />
       </header>
+      <div className="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'market'} className={mode === 'market' ? 'on' : ''} onClick={() => setMode('market')}>
+          Market
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'limit'} className={mode === 'limit' ? 'on' : ''} onClick={() => setMode('limit')}>
+          Limit
+        </button>
+      </div>
 
-      <CurrencyField
-        label="You pay"
-        token={input}
-        value={shownInput}
-        balance={inputBalance.formatted}
-        onChange={(value) => {
-          onField('INPUT')
-          onTyped(value)
-        }}
-        onPick={() => setPicking('INPUT')}
-        onMax={() => {
-          onField('INPUT')
-          onTyped(inputBalance.formatted)
-        }}
-      />
+      {mode === 'limit' && network.limitOrders !== 'switch' ? (
+        <p className="warn">
+          Limit orders are live on PulseChain via Switch. {network.name} has no BagSwap limit-order backend yet.
+        </p>
+      ) : null}
 
-      <button type="button" className="flip" onClick={flip} aria-label="Switch tokens">
-        ↕
-      </button>
+      {mode === 'limit' && network.limitOrders === 'switch' ? (
+        <>
+          <LimitForm tokens={tokens} input={input} output={output} marketRate={marketRate} onInput={onInput} onOutput={onOutput} />
+          <OpenOrders tokens={tokens} />
+        </>
+      ) : null}
 
-      <CurrencyField
-        label="You receive"
-        token={output}
-        value={shownOutput}
-        balance={outputBalance.formatted}
-        onChange={(value) => {
-          onField('OUTPUT')
-          onTyped(value)
-        }}
-        onPick={() => setPicking('OUTPUT')}
-      />
-
-      <button type="button" className="swap-go" disabled={disabled} onClick={onSubmit}>
-        {isPending ? 'Check wallet…' : actionLabel}
-      </button>
-      {error && !wrap ? <p className="status">{error}</p> : null}
-      {status ? <p className="status">{status}</p> : null}
+      {mode === 'market' ? (
+        <>
+          <CurrencyField
+            label="You pay"
+            token={input}
+            value={shownInput}
+            balance={inputBalance.formatted}
+            onChange={(value) => {
+              onField('INPUT')
+              onTyped(value)
+            }}
+            onPick={() => setPicking('INPUT')}
+            onMax={() => {
+              onField('INPUT')
+              onTyped(inputBalance.formatted)
+            }}
+          />
+          <button
+            type="button"
+            className="flip"
+            onClick={() => {
+              onInput(output)
+              onOutput(input)
+              onField(field === 'INPUT' ? 'OUTPUT' : 'INPUT')
+            }}
+            aria-label="Switch tokens"
+          >
+            ↕
+          </button>
+          <CurrencyField
+            label="You receive"
+            token={output}
+            value={shownOutput}
+            balance={outputBalance.formatted}
+            onChange={(value) => {
+              onField('OUTPUT')
+              onTyped(value)
+            }}
+            onPick={() => setPicking('OUTPUT')}
+          />
+          <p className="fee-line">
+            {fee.enabled && fee.recipient ? (
+              <>
+                BagSwap fee: {feePercentLabel(fee.bps)} → {shortenAddress(fee.recipient)}
+                {feeAmount > 0n ? ` (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})` : ''}
+              </>
+            ) : (
+              fee.warning ?? 'BagSwap fee off for this build'
+            )}
+          </p>
+          <button type="button" className="swap-go" disabled={disabled} onClick={() => void onSubmit()}>
+            {isPending ? 'Check wallet…' : actionLabel}
+          </button>
+          {pulseError && chainId === 369 && !wrap ? <p className="status">{pulseError}</p> : null}
+          {lifiError && network.swapBackend === 'lifi' && !wrap ? <p className="status">{lifiError}</p> : null}
+          <TxStatus hash={txHash} chainId={chainId} message={status} error={error} />
+          {txHash ? (
+            <p>
+              <a href={explorerTxUrl(chainId, txHash)} target="_blank" rel="noopener noreferrer">
+                View transaction
+              </a>
+            </p>
+          ) : null}
+        </>
+      ) : null}
 
       <TokenModal
         open={picking !== null}
         tokens={tokens}
         selected={picking === 'INPUT' ? input : output}
+        chainId={chainId}
         onClose={() => setPicking(null)}
         onSelect={(token) => {
           if (picking === 'INPUT') {
@@ -222,138 +461,48 @@ export function SwapCard({
         }}
       />
 
-      {trade ? (
+      {confirming ? (
         <ConfirmModal
           open={confirming}
           trade={trade}
+          lifi={lifi}
           inputToken={input}
           outputToken={output}
           slippageLabel={`${(slippageBips / 100).toFixed(2)}%`}
+          feeLabel={
+            fee.enabled && fee.recipient
+              ? `${feePercentLabel(fee.bps)} → ${shortenAddress(fee.recipient)} (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})`
+              : 'off'
+          }
+          chainLabel={`${network.name} (${network.id})`}
+          needsTypedConfirm={needsTypedConfirm}
+          typedConfirm={typedConfirm}
+          onTypedConfirm={setTypedConfirm}
           onClose={() => setConfirming(false)}
-          onConfirm={onConfirm}
+          onConfirm={() => void onConfirm()}
           pending={isPending}
         />
       ) : null}
 
       <style>{`
-        .swap-card { padding: 28px; }
-        .swap-card header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+        .swap-card header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
         .swap-card h1 { margin: 0; font-family: var(--font-display); font-size: 40px; }
         .swap-card header p { margin: 6px 0 0; color: var(--kraft-ink); opacity: 0.75; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+        .tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(26,18,12,0.08); }
+        .tabs button.on { background: var(--bg-espresso); color: var(--kraft); }
         .flip {
-          width: 42px;
-          height: 42px;
-          margin: -8px auto;
-          border: 0;
-          border-radius: 50%;
-          background: var(--bg-espresso);
-          color: var(--kraft);
-          position: relative;
-          z-index: 1;
+          width: 42px; height: 42px; margin: -8px auto; border: 0; border-radius: 50%;
+          background: var(--bg-espresso); color: var(--kraft); position: relative; z-index: 1;
         }
         .swap-go {
-          width: 100%;
-          margin-top: 16px;
-          border: 0;
-          border-radius: 16px;
-          padding: 16px;
-          background: var(--amber);
-          color: var(--ink);
-          font-size: 18px;
-          font-weight: 700;
+          width: 100%; margin-top: 16px; border: 0; border-radius: 16px; padding: 16px;
+          background: var(--amber); color: var(--ink); font-size: 18px; font-weight: 700;
         }
         .swap-go:disabled { opacity: 0.55; cursor: not-allowed; }
-        .status { color: var(--kraft-ink); font-size: 13px; }
+        .fee-line, .status { color: var(--kraft-ink); font-size: 13px; }
+        .warn { background: var(--danger-soft); padding: 12px; border-radius: 12px; }
       `}</style>
     </section>
-  )
-}
-
-function CurrencyField({
-  label,
-  token,
-  value,
-  balance,
-  onChange,
-  onPick,
-  onMax
-}: {
-  label: string
-  token: ListedToken
-  value: string
-  balance: string
-  onChange: (value: string) => void
-  onPick: () => void
-  onMax?: () => void
-}) {
-  return (
-    <div className="field">
-      <div className="field-top">
-        <span>{label}</span>
-        <span>
-          Balance {Number(balance).toPrecision(6)}
-          {onMax ? (
-            <button type="button" onClick={onMax}>
-              MAX
-            </button>
-          ) : null}
-        </span>
-      </div>
-      <div className="field-row">
-        <button type="button" className="token-btn" onClick={onPick}>
-          <TokenLogo token={token} />
-          {token.symbol}
-          <span>▾</span>
-        </button>
-        <input
-          inputMode="decimal"
-          placeholder="0.0"
-          value={value}
-          onChange={(event) => onChange(event.target.value.replace(/[^0-9.]/g, ''))}
-        />
-      </div>
-      <style>{`
-        .field {
-          background: rgba(255,255,255,0.42);
-          border-radius: 18px;
-          padding: 14px 16px 16px;
-        }
-        .field-top {
-          display: flex;
-          justify-content: space-between;
-          color: var(--kraft-ink);
-          font-size: 13px;
-          margin-bottom: 8px;
-        }
-        .field-top button {
-          margin-left: 8px;
-          border: 0;
-          background: transparent;
-          color: var(--amber-pressed);
-          font-weight: 700;
-        }
-        .field-row { display: flex; align-items: center; gap: 10px; }
-        .token-btn {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          border: 0;
-          background: var(--bg-espresso);
-          color: var(--kraft);
-          border-radius: 999px;
-          padding: 8px 12px;
-          font-weight: 700;
-        }
-        .field input {
-          flex: 1;
-          border: 0;
-          background: transparent;
-          text-align: right;
-          font-size: 28px;
-          min-width: 0;
-          color: var(--ink);
-        }
-      `}</style>
-    </div>
   )
 }

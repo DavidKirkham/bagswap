@@ -1,0 +1,99 @@
+import type { ListedToken } from '@/config/tokens'
+import { TokenLogo } from './TokenLogo'
+
+export function CurrencyField({
+  label,
+  token,
+  value,
+  balance,
+  onChange,
+  onPick,
+  onMax,
+  readOnly
+}: {
+  label: string
+  token: ListedToken
+  value: string
+  balance?: string
+  onChange?: (value: string) => void
+  onPick: () => void
+  onMax?: () => void
+  readOnly?: boolean
+}) {
+  return (
+    <div className="field">
+      <div className="field-top">
+        <span>{label}</span>
+        {balance != null ? (
+          <span>
+            Balance {Number(balance).toPrecision(6)}
+            {onMax ? (
+              <button type="button" onClick={onMax}>
+                MAX
+              </button>
+            ) : null}
+          </span>
+        ) : (
+          <span />
+        )}
+      </div>
+      <div className="field-row">
+        <button type="button" className="token-btn" onClick={onPick}>
+          <TokenLogo token={token} />
+          {token.symbol}
+          <span>▾</span>
+        </button>
+        <input
+          inputMode="decimal"
+          placeholder="0.0"
+          value={value}
+          readOnly={readOnly}
+          onChange={(event) => onChange?.(event.target.value.replace(/[^0-9.]/g, ''))}
+        />
+      </div>
+      <style>{`
+        .field {
+          background: rgba(255,255,255,0.42);
+          border-radius: 18px;
+          padding: 14px 16px 16px;
+        }
+        .field-top {
+          display: flex;
+          justify-content: space-between;
+          color: var(--kraft-ink);
+          font-size: 13px;
+          margin-bottom: 8px;
+        }
+        .field-top button {
+          margin-left: 8px;
+          border: 0;
+          background: transparent;
+          color: var(--amber-pressed);
+          font-weight: 700;
+        }
+        .field-row { display: flex; align-items: center; gap: 10px; }
+        .token-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          border: 0;
+          background: var(--bg-espresso);
+          color: var(--kraft);
+          border-radius: 999px;
+          padding: 8px 12px;
+          font-weight: 700;
+        }
+        .field input {
+          flex: 1;
+          border: 0;
+          background: transparent;
+          text-align: right;
+          font-size: 28px;
+          min-width: 0;
+          color: var(--ink);
+        }
+        .field input:read-only { opacity: 0.85; }
+      `}</style>
+    </div>
+  )
+}

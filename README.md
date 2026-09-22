@@ -1,138 +1,168 @@
 # BagSwap
 
-BagSwap is a PulseChain-only DEX interface (web + desktop) derived from the official Uniswap V2 interface and Uniswap V2 SDK. It talks to **PulseX V2** — the Uniswap-V2-compatible AMM on PulseChain mainnet — and is branded independently of Uniswap and PulseX.
+BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Espresso / kraft / amber branding. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
 
-**BagSwap is an independent fork/rebrand. It is not affiliated with, endorsed by, or sponsored by Uniswap Labs, PulseX, or PulseChain.**
+**Nothing is unhackable.** This software is **unaudited**. Use at your own risk. See [SECURITY.md](./SECURITY.md).
 
 ## What this is
 
-- Default and only network: **PulseChain**, `chainId` **369**
-- Swap UX against PulseX V2 routing (`@uniswap/v2-sdk` `bestTradeExactIn` / `ExactOut`, up to 3 hops)
-- Two-panel desktop layout: kraft swap card on the left, market/route summary on the right
-- Espresso / kraft / amber theme (no Uniswap pink, no unicorn)
-- Electron desktop shell with Windows installer + portable `.exe` (macOS `.dmg` and Linux `.AppImage` configs included)
+- **106 EVM networks** in `src/config/networks.json` (searchable chain switcher, favorites, `wallet_addEthereumChain` with RPC / explorer / native currency). Full table: [CHAINS.md](./CHAINS.md).
+- **PulseChain 369**: PulseX V2 AMM swaps (verified router/factory/init hash) + **Switch limit orders**
+- **65 chains**: same-chain swaps via the public [LI.FI](https://li.quest) quote API (`swapBackend: "lifi"`). No fake router addresses.
+- **40 chains**: network switch / add-to-wallet / token browse only until a verified backend exists (`swapBackend: "none"`)
+- Injected EIP-1193 wallets + WalletConnect in any modern browser
+- BagSwap interface fee: **30 bps (0.30%)** to `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` on production market swaps
+- Wrong-network banner; switching chains resets the pair; quotes never mix across chains
 
-The product started from [Uniswap/interface@v2.6.5](https://github.com/Uniswap/interface/tree/v2.6.5) (the last Uniswap-V2-only tagged interface). The current app is a Vite + wagmi remake of that swap/pool flow so it can run on modern Node, WalletConnect v2, and PulseChain. License and attribution are preserved — see `LICENSE` and `NOTICE`.
+Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
-## PulseChain configuration
+## Routing
 
-Verified on 2026-09-20 against public RPCs (`eth_chainId` = `0x171` = 369). Re-check any time with `npm run verify:pulsechain`.
+| Chain class | Count | How swaps work | Limits | Fee |
+| --- | --- | --- | --- | --- |
+| PulseChain `369` | 1 | PulseX V2 constant-product AMM (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
+| LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
+| Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
+| Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |
 
-| Item | Address / value | Notes |
-| --- | --- | --- |
-| Chain id | `369` | PulseChain mainnet |
-| Native token | PLS | 18 decimals |
-| WPLS | `0xA1077a294dDE1B09bB078844df40758a5D0f9a27` | Wrapped Pulse; `symbol()` returns `WPLS` |
-| PulseX V2 router | `0x165C3410fC91EF562C50559f7d2289fEbed552d9` | Explorer-labeled `PulseXRouter02`; `factory()` returns the V2 factory |
-| PulseX V2 factory | `0x29eA7545DEf87022BAdc76323F373EA1e707C523` | Explorer-labeled `PulseXFactory`; `allPairsLength` ~187k |
-| V2 `INIT_CODE_PAIR_HASH` | `0x5dff1ac2d132f5ac2841294c6e9fc0ebafae8d447fac7996ef21c21112f411f1` | Read from `INIT_CODE_PAIR_HASH()` |
-| Multicall3 | `0xcA11bde05977b3631167028862bE2a173976CA11` | Same CREATE2 address used on many EVM chains |
-| Sample pair WPLS/PLSX | `0x149b2c629e652f2e89e11cd57e5d4d77ee166f9f` | `factory.getPair(WPLS, PLSX)` |
+Quotes never mix across chains. Switching networks resets the pair to that chain’s native token vs a known quote token (USDC/USDT/PLSX) when listed, otherwise wrapped native.
 
-PulseX V1 (not used — documented fee bug on V1):
+Registry maintenance: `src/config/networks.json` generated from [viem/chains](https://viem.sh) + [LI.FI `/v1/chains`](https://li.quest/v1/chains), curated for usage (no testnets). Re-generate with `npm run networks:enrich`. **Do not invent routers.** Unverified chains stay `swapBackend: "none"`.
 
-| Item | Address |
+## Protocol fee
+
+Production (`.env.production`, used by `vite build` / desktop):
+
+```
+VITE_FEE_RECIPIENT=0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5
+VITE_FEE_BPS=30
+```
+
+- Address is EIP-55 checksummed (`viem.getAddress`).
+- **Market swaps (PulseX + LI.FI):** 30 bps of **input** is transferred to the recipient (`token.transfer` or native send), then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
+- The two steps are sequential, not a custom router. They are **not atomic** unless the wallet batches them (EIP-5792). If the fee transfer succeeds and the swap is rejected, the fee has already been sent.
+- The UI **cannot** change the recipient. Missing/invalid env **fails closed** (fee off) instead of sending to a random address.
+- **Limit orders:** fills are performed by Switch operators, not BagSwap’s PulseX/LI.FI path. BagSwap sets Switch `partnerAddress` to the same recipient when the fee is enabled (Switch partner share of *Switch’s* fee). There is no extra 30 bps input skim on limit place, because an unfilled order would still have paid.
+- **Not taken yet:** wrap/unwrap; chains with `swapBackend: "none"`; limit-order fills themselves.
+
+Local `.env.example` leaves `VITE_FEE_RECIPIENT` empty so `npm run dev` does not take production fees unless you opt in.
+
+## Limit orders (PulseChain — required)
+
+Protocol: **Switch Limit Orders** on PulseChain. Other chains show a clear unsupported state.
+
+- Live config: `GET https://quote.switch.win/limit-orders/config?network=pulsechain` (current V3 LO `0x2afBf0aB8d958a0227742F7a8BdA00c96372E4D7`, PLSFlow `0x0362177FF2ad25a33a879c881a5055575C63a4cE` as of 2026-09-22 — **always prefer the live payload**).
+- ERC-20: approve SwitchLimitOrder → EIP-712 sign (`chainId` 369) → `POST /limit-orders`. Tokens stay in the wallet until a Switch operator fills.
+- Native PLS: `SwitchPLSFlow.createOrder{value}` (on-chain escrow). Cancel: `cancelOrder(nonce)`.
+- Cancel ERC-20: `invalidateNonce(nonce)` on the **order’s** `limitOrderContract`.
+- List: `GET /limit-orders?network=pulsechain&owner=0x…`
+- Switch API CORS is locked to `switch.win`. BagSwap uses `/switch-api` proxy (Vite, Vercel, Netlify `_redirects`) or Electron IPC.
+
+### Test place + cancel in the browser
+
+1. `npm install && npm run dev` → http://127.0.0.1:5173
+2. Connect injected or WalletConnect; chain-switcher → **PulseChain (369)** (add chain if needed).
+3. Swap → **Limit**. Pick a pair, sell amount, limit price, expiry (1 day / 1 week / 1 month / custom).
+4. ERC-20: approve if asked, **sign** the typed data, wait until the UI says the order is `ACTIVE` (do not navigate away during POST).
+5. Native PLS: one `createOrder` transaction; watch PulseScan.
+6. **Open orders**: status, filled 0%/100% (Switch is all-or-nothing), explorer links, **Cancel** (on-chain).
+7. Confirm cancel on PulseScan (`invalidateNonce` or `cancelOrder`).
+
+## PulseX V2 (PulseChain)
+
+Verified on 2026-09-20 (`npm run verify:pulsechain`):
+
+| Item | Value |
 | --- | --- |
-| V1 router | `0x98bf93ebf5c380C0e6Ae8e192A7e2AE08edAcc02` |
-| V1 factory | `0x1715a3E4A142d8b698131108995174F37aEBA10D` |
-| V1 init hash | `0x59fffffddd756cba9095128e53f3291a6ba38b21e3df744936e7289326555d62` |
+| Chain id | 369 |
+| WPLS | `0xA1077a294dDE1B09bB078844df40758a5D0f9a27` |
+| Router | `0x165C3410fC91EF562C50559f7d2289fEbed552d9` |
+| Factory | `0x29eA7545DEf87022BAdc76323F373EA1e707C523` |
+| Init code | `0x5dff1ac2d132f5ac2841294c6e9fc0ebafae8d447fac7996ef21c21112f411f1` |
 
-Sources cross-checked: [hexpulse PulseX docs](https://hexpulse.info/docs/pulsex), [PulseChain forum address list](https://www.pulsechain.forum/t/common-pulsechain-addresses/416), [pulsechain.com](https://pulsechain.com/) network details, and live `eth_call` against the contracts.
+PulseX V1 is documented and unused (fee bug).
 
-### Public RPCs
-
-Defaults (override with env; never commit API keys):
-
-- `https://rpc.pulsechain.com` (documented on pulsechain.com)
-- `https://pulsechain-rpc.publicnode.com`
-- `https://rpc-pulsechain.g4mm4.io`
-
-### Token list
-
-Shipped curated starter list (`public/tokenlist.json` + `src/config/tokens.ts`): **PLS, WPLS, PLSX, INC, HEX, eHEX, DAI, USDC, USDT, WETH, WBTC** — addresses match the public [Piteas PulseChain token list](https://github.com/piteasio/app-tokens) and common PulseChain address tables.
-
-On load, BagSwap also merges `VITE_TOKEN_LIST_URL` (default: the Piteas JSON). You can paste any PRC-20 address to import an unlisted token. Bases used for multi-hop routing: WPLS, PLSX, HEX, INC, DAI, USDC.
-
-**Assumption:** PulseX V2 is the canonical liquid AMM. BagSwap does not route through PulseX V1 or other PulseChain DEXes.
-
-**Fee math:** Quotes use `@uniswap/v2-sdk` Uniswap V2 pair math (0.30%, `997/1000`). PulseX is a PancakeSwap-style fork and may use a slightly different LP fee. If PulseX’s fee is lower than 0.30%, quotes are conservative (min-out is easier to hit). If you observe systematic quote misses, treat this as the first thing to re-check.
-
-Router `WETH()` / `WPLS()` getters both reverted on the public RPC at verification time; WPLS is therefore hardcoded from the documented / `symbol()`-checked address above.
-
-## Web app
+## Run
 
 ```bash
-cp .env.example .env          # optional local overrides
+cp .env.example .env          # optional; production fee/WC live in .env.production
 npm install
-npm run dev
+npm run dev                   # http://127.0.0.1:5173
+npm run build
+npm run preview
 ```
 
-Opens at http://127.0.0.1:5173
+WalletConnect project id is baked in `.env.production`: `f726a097917412158d509d6024310b9f`.
 
-```bash
-npm run build      # production web bundle -> dist/
-npm run preview    # serve the production bundle
-```
+Optional:
 
-WalletConnect is enabled in production builds via committed `.env.production` (`VITE_WALLETCONNECT_PROJECT_ID`). Injected browser wallets (MetaMask, Rabby) also work without WalletConnect.
+- `VITE_LIFI_API_KEY` — higher LI.FI rate limits (never commit; quotes work without a key). If the key is missing, BagSwap still quotes the public `https://li.quest/v1` endpoint and shows aggregator errors instead of breaking.
+- `VITE_LIFI_API_URL` — override aggregator base URL
+- `VITE_PULSECHAIN_RPC` / settings RPC override (PulseChain)
+- `VITE_TOKEN_LIST_URL` — extra token-list JSON (PulseChain)
+- `npm run networks:enrich` — refresh LI.FI backends, RPCs, token lists (does not invent routers)
 
-## Desktop app (Electron)
+Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://`. Electron `openExternal` allowlist: `https`, `wc`, `bagswap`. Production desktop bundles use `ELECTRON_BUILD=1` so assets stay relative for `file://`.
 
-Dev (Vite + Electron):
+## Public website (bagswap.me)
 
-```bash
-npm run desktop:dev
-```
+One Vite/React app. Marketing and the DEX ship together.
 
-Window title, tray tooltip, and app name are **BagSwap**.
+| Path | Page |
+| --- | --- |
+| `/` | Marketing site (hero, features, chains, download, fees) |
+| `/swap` | DEX — market + limit swap |
+| `/app` | Alias → `/swap` |
+| `/pool` | PulseX V2 liquidity (PulseChain) |
+| `/explore` | Token lists |
+| `/portfolio` | Balances + local activity |
 
-WalletConnect in the desktop app:
+Legacy `#/swap` hashes redirect to `/swap` on the web. The desktop app still uses hash routes under `file://` and opens on Swap.
 
-- Project id is baked in at `vite build` time from `.env.production` (no extra env vars needed to run the `.exe`).
-- Connect Wallet shows **WalletConnect**, which opens the QR modal for mobile wallets.
-- Electron registers the custom URL scheme **`bagswap://`** (`app.setAsDefaultProtocolClient` + electron-builder `protocols`) so wallet apps can return a pairing URI.
-- `wc:`, `https:`, and common wallet schemes opened by the QR modal are sent to the OS with `shell.openExternal`.
-- Incoming `bagswap://` / `wc:` links are forwarded to the renderer over IPC (`protocol-url`). Pairing itself uses the WalletConnect v2 relay; the deep link mainly restores focus and passes a URI if a wallet redirects back.
-- WalletConnect `metadata.url` is `https://github.com/DavidKirkham/bagswap` because `file://` is not a valid WC verify origin.
+### Deploy on Vercel
 
-### Build installers
+1. Import [DavidKirkham/bagswap](https://github.com/DavidKirkham/bagswap) (Framework Preset: Vite, output `dist`, `npm run build`).
+2. Production env is already in `.env.production` (WalletConnect + fee recipient). Add `VITE_LIFI_API_KEY` in the Vercel project only if you want higher aggregator limits — never commit it.
+3. After the first deploy you get a URL like `https://bagswap.vercel.app` (Vercel may append a hash). Confirm `/` is the landing and `/swap` loads the DEX.
 
-Artifacts land in `release/`.
+`vercel.json` already: SPA fallback to `index.html`, `/switch-api` proxy to Switch, CSP headers.
 
-```bash
-npm run icons                 # writes build/icon.png
-npm run desktop:build:win     # Windows NSIS installer + portable .exe
-npm run desktop:build:linux   # AppImage
-npm run desktop:build:mac     # DMG (needs macOS)
-npm run desktop:build         # current-platform defaults
-```
+### Point bagswap.me (Squarespace Domains) at Vercel
 
-Typical Windows filenames:
+bagswap.me currently uses **Squarespace nameservers**. You can keep them and add records in Squarespace DNS, or change nameservers to Vercel.
 
-- `release/BagSwap-Setup-1.0.1.exe` — NSIS installer
-- `release/BagSwap-Portable-1.0.1.exe` — portable executable
+**Option A — keep Squarespace nameservers (recommended if email/other DNS stays at Squarespace)**
 
-Public downloads (GitHub Releases):
+In Squarespace → Domains → bagswap.me → DNS:
 
-- https://github.com/DavidKirkham/bagswap/releases/download/v1.0.1/BagSwap-Setup-1.0.1.exe
-- https://github.com/DavidKirkham/bagswap/releases/download/v1.0.1/BagSwap-Portable-1.0.1.exe
+| Type | Host | Data | TTL |
+| --- | --- | --- | --- |
+| A | `@` | `76.76.21.21` | default |
+| CNAME | `www` | `cname.vercel-dns.com` | default |
 
-Building the Windows `.exe` from Linux/macOS requires [Wine](https://www.winehq.org/) (used by electron-builder for NSIS and rcedit). A 64-bit + 32-bit Wine install is needed (`wine32:i386` on Debian/Ubuntu). On Windows, run `npm run desktop:build:win` directly.
+Then in Vercel → Project → Settings → Domains → add `bagswap.me` and `www.bagswap.me`. Set `bagswap.me` as the primary and redirect `www` → apex (or the reverse). Vercel will issue HTTPS.
 
-## Theme
+If Vercel shows a different A/CNAME after you add the domain, use **those** values — they override the table above.
 
-Tokens live in `src/styles/tokens.css`:
+**Option B — Vercel nameservers**
 
-- Espresso background `#0F0B08`
-- Kraft / cream panels `#F3E6D4`
-- Amber accent `#F5A524`
+In Vercel, add `bagswap.me` and choose “Nameservers”. Copy `ns1.vercel-dns.com` / `ns2.vercel-dns.com` (or whatever Vercel displays) into Squarespace → Domain → Nameservers. Apex and www are then managed entirely by Vercel.
+
+`bagswap.com` can be added later as an alias on the same Vercel project with the same A/CNAME pattern.
+
+### Production metadata
+
+`index.html` sets title, description, canonical `https://bagswap.me/`, Open Graph / Twitter image `https://bagswap.me/og.png` (1200×630), and favicon `/favicon.svg`.
+
+## Security (short)
+
+- Slippage + deadline always; high impact needs typed `CONFIRM`
+- Exact allowances by default
+- Simulate/eth_call before send when possible
+- Wrong-network prompt; wallet must match the selected chain before a swap is sent
+- CSP on the SPA; no `eval`; no seed-phrase prompts
+- See [SECURITY.md](./SECURITY.md) and `npm audit` residual findings (many are Electron/WalletConnect transitive)
 
 ## License
 
-GNU GPL-3.0-or-later. Uniswap interface and SDK are GPL-3.0-or-later; this derived work stays under the same license. See `LICENSE` and `NOTICE`.
-
-## Follow-ups
-
-- Prefer a dedicated PulseChain RPC (the public endpoints can rate-limit).
-- Optional: quote PulseX V1 as a comparison path, or add other PulseChain AMMs.
-- Optional: signed Uniswap token-list hosting and analytics.
+GNU GPL-3.0-or-later. See `LICENSE`. Third-party open-source components are used under their licenses; required copyright attribution is in [NOTICE](./NOTICE) only — not in the product UI.

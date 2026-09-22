@@ -1,0 +1,83 @@
+# Security
+
+BagSwap is **not unhackable**. It is unaudited interface software. Anyone who tells you a DEX UI is unhackable is selling a story. This document describes what we actually harden, what we cannot prevent, and how to report issues.
+
+## Threat model
+
+In scope:
+
+- Accidental unlimited approvals
+- Obvious phishing-token UX
+- Wrong-network swaps
+- Silent fee-recipient changes in the UI
+- Electron renderer escaping to Node
+- Trivial XSS via `dangerouslySetInnerHTML` / `eval` (not used)
+
+Out of scope (you still have to protect yourself):
+
+- Compromised or malicious wallet extensions
+- Compromised RPC operators returning bad state
+- Smart-contract bugs in PulseX, Switch, LI.FI, or tokens
+- Operator/filler MEV on limit orders
+- DNS / hosting / supply-chain attacks on this repository’s deploy
+- Social engineering (“sign this” / “seed phrase”)
+
+## Transaction safety
+
+- Swaps always pass slippage and a deadline into the PulseX V2 constant-product router.
+- Price impact ≥ ~5% warns; ≥ ~15% requires typing `CONFIRM`. Expert mode is **off by default** and does not skip that typed confirm.
+- Where the RPC allows it, BagSwap `eth_call` / `simulateContract` dry-runs fee transfers, approvals, and swaps, and surfaces revert reasons.
+- ERC-20 allowances default to the **exact** swap amount. Unlimited `MaxUint256` is an explicit settings opt-in with a warning.
+- Confirm preview shows amounts, BagSwap fee + truncated recipient, route, and chain id.
+
+## Fee integrity
+
+Production builds bake:
+
+- `VITE_FEE_RECIPIENT=0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` (EIP-55 checksum verified)
+- `VITE_FEE_BPS=30` (0.30%)
+
+There is **no settings control** to change the recipient. Invalid / missing / zero addresses **fail closed** (no fee taken) instead of sending to a guessed address. Market swaps skim the fee from **input** with a real `transfer` / native send to that recipient, then swap the remainder (PulseX V2 on PulseChain and LI.FI same-chain routes). That skim is **not atomic** with the swap unless the wallet batches both transactions. Wrap/unwrap does not take a fee. Chains with no swap backend cannot take a fee.
+
+Limit fills are executed by Switch operators, not BagSwap’s swap path. BagSwap sets Switch `partnerAddress` to the same fee recipient when configured. That is Switch’s partner split of *their* protocol fee, not a second 30 bps BagSwap skim.
+
+## Token / phishing defenses
+
+- Curated vs list vs imported tokens are labeled.
+- Pasting an unknown address shows an unverified-contract warning. We do **not** claim honeypot detection.
+- Explorer links use `rel="noopener noreferrer"`.
+- `shell.openExternal` in Electron only allows `https:`, `wc:`, `bagswap:`, and localhost `http` for WalletConnect.
+
+## App / browser
+
+- CSP on `index.html`, Vite dev, and preview: no `object`, no `eval` in production script-src, `connect-src` allows `https:`/`wss:` because the chain registry uses many public RPCs.
+- React text rendering only; no HTML injection helpers.
+- Electron: `contextIsolation`, `sandbox`, `nodeIntegration: false`, `webSecurity: true`.
+- BagSwap never asks for seed phrases or private keys.
+
+## Limit orders (PulseChain)
+
+- EIP-712 domain binds `chainId` 369, `SwitchLimitOrder` name/version, and the **live** `verifyingContract` from `GET /limit-orders/config`.
+- Signed fields include maker, tokens, amounts, deadline, nonce, fee mode, recipient, unwrap, partner.
+- Nonces are unique per maker; `invalidateNonce` is on-chain cancel (replay-safe once used/invalidated).
+- Fillers: Switch operators. They pull tokens from the maker when the signed min-out is achievable. You must keep balance + allowance until fill or cancel.
+- Native PLS uses on-chain SwitchPLSFlow escrow (`createOrder` / `cancelOrder`).
+- Switch’s orderbook API CORS-allows `switch.win` only; BagSwap uses a same-origin `/switch-api` proxy (Vite/Vercel/Netlify) or Electron IPC so browsers can submit/list.
+
+## What you must still do
+
+1. Verify the site / app origin before connecting.
+2. Read every wallet prompt (token, spender, chain id, value).
+3. Prefer hardware wallets and revoke unused approvals.
+4. Treat custom tokens as hostile until proven otherwise.
+5. Do not use BagSwap with funds you cannot afford to lose.
+
+## Dependency audit
+
+`npm audit --omit=dev` (2026-09-22): **25 findings** (24 moderate, 1 high). The high issue is `ws` via nested WalletConnect/viem copies. `npm audit fix --force` would jump to wagmi v3 (breaking). Residual risk is in wallet-connector stacks BagSwap does not vendor. Re-run audit before each release.
+
+## Reporting
+
+Open a GitHub issue on [DavidKirkham/bagswap](https://github.com/DavidKirkham/bagswap) with “security” in the title. Do not attach private keys.
+
+BagSwap includes third-party open-source libraries under their own licenses (see [NOTICE](./NOTICE) and `LICENSE`). That is license attribution only — the product UI does not use third-party brand names or marks.

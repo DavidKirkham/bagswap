@@ -1,31 +1,60 @@
-import { Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
+import { SiteFooter } from './components/SiteFooter'
+import { WrongNetworkBanner } from './components/WrongNetworkBanner'
+import { isFileProtocol } from './components/AppRouter'
 import { useDesktopProtocol } from './hooks/useDesktopProtocol'
+import { ExplorePage } from './pages/ExplorePage'
+import { LandingPage } from './pages/LandingPage'
 import { PoolPage } from './pages/PoolPage'
+import { PortfolioPage } from './pages/PortfolioPage'
 import { SwapPage } from './pages/SwapPage'
+import './styles/landing.css'
+
+function HashPathRedirect() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  useEffect(() => {
+    if (isFileProtocol()) return
+    const hash = window.location.hash
+    if (!hash.startsWith('#/')) return
+    const next = hash.slice(1) || '/'
+    if (next !== location.pathname + location.search) {
+      navigate(next, { replace: true })
+    }
+  }, [navigate, location.pathname, location.search])
+  return null
+}
+
+function DexShell() {
+  return (
+    <div className="app-shell">
+      <Header />
+      <WrongNetworkBanner />
+      <main className="page">
+        <Outlet />
+      </main>
+      <SiteFooter compact />
+    </div>
+  )
+}
 
 export function App() {
   useDesktopProtocol()
   return (
-    <div className="app-shell">
-      <Header />
-      <main className="page">
-        <Routes>
-          <Route path="/" element={<SwapPage />} />
+    <>
+      <HashPathRedirect />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/app" element={<Navigate to="/swap" replace />} />
+        <Route element={<DexShell />}>
+          <Route path="/swap" element={<SwapPage />} />
           <Route path="/pool" element={<PoolPage />} />
-        </Routes>
-      </main>
-      <footer className="legal">
-        BagSwap is an independent PulseChain interface — not affiliated with Uniswap Labs or PulseX.
-      </footer>
-      <style>{`
-        .legal {
-          width: min(1180px, calc(100% - 40px));
-          margin: 0 auto 28px;
-          color: var(--text-dim);
-          font-size: 13px;
-        }
-      `}</style>
-    </div>
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/portfolio" element={<PortfolioPage />} />
+        </Route>
+      </Routes>
+    </>
   )
 }

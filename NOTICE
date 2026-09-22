@@ -1,44 +1,29 @@
 BagSwap
 =======
 
-BagSwap is an independent PulseChain DEX interface. It is a fork/rebrand derived
-from Uniswap Labs' open-source interface and Uniswap V2 SDK. It is NOT affiliated
-with, endorsed by, or sponsored by Uniswap Labs, PulseX, PulseChain, or any of
-their contributors.
+BagSwap is an independent multi-chain AMM DEX interface (PulseX V2-compatible
+on PulseChain). It is licensed under the GNU GPL-3.0-or-later (see LICENSE).
 
-Upstream
---------
+This NOTICE exists to retain legally required copyright and license
+attribution for included open-source components. It is not product branding
+and is not shown in the BagSwap UI.
 
-This project started from the official Uniswap interface (GPL-3.0-or-later),
-specifically the last Uniswap V2-only tagged release:
+Third-party components
+----------------------
+
+BagSwap includes GPL-licensed interface and constant-product AMM SDK code
+originally published by Uniswap Labs, including:
 
   https://github.com/Uniswap/interface/tree/v2.6.5
 
-and uses the official Uniswap V2 SDK packages:
+and the npm packages `@uniswap/sdk-core` and `@uniswap/v2-sdk`.
 
-  @uniswap/sdk-core
-  @uniswap/v2-sdk
+BagSwap’s material changes include PulseChain / PulseX V2 addresses, a
+wagmi/viem/WalletConnect stack, Vite + Electron, a multi-chain registry,
+LI.FI aggregator quotes, Switch limit orders, BagSwap visual identity, and
+a build-time protocol fee. Trademarked third-party names and marks are not
+used in the product UI.
 
-Material changes from the Uniswap interface
--------------------------------------------
-
-* PulseChain mainnet only (chain id 369). Ethereum and testnets removed.
-* PulseX V2-compatible factory/router/WPLS addresses and init code hash.
-* Wallet stack replaced with wagmi / viem / WalletConnect v2.
-* Build system replaced (Create React App -> Vite). Desktop shell added (Electron).
-* Visual identity replaced: BagSwap wordmark and bag icon; espresso / kraft / amber
-  theme. Uniswap name, unicorn mark, pink/magenta chrome, and stock layout removed.
-* Two-panel desktop layout (swap card + market summary).
-
-Trademarks
-----------
-
-"Uniswap" and the Unicorn logo are trademarks of Uniswap Labs. "PulseX" and
-"PulseChain" are marks of their respective owners. BagSwap does not use those
-marks in the product UI.
-
-License
--------
-
-BagSwap is licensed under the GNU General Public License v3.0 or later.
-See LICENSE.
+PulseX, PulseChain, LI.FI, Switch, and other protocol names that appear in
+the app refer to networks or integrations the interface talks to — not to
+endorsement by those projects.

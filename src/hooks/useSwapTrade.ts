@@ -7,8 +7,14 @@ import { isWrapPair } from '@/lib/currency'
 
 export type Field = 'INPUT' | 'OUTPUT'
 
-export function useSwapTrade(input?: Currency, output?: Currency, typedValue?: string, independentField: Field = 'INPUT') {
-  const client = usePublicClient()
+export function useSwapTrade(
+  input?: Currency,
+  output?: Currency,
+  typedValue?: string,
+  independentField: Field = 'INPUT',
+  chainId = 369
+) {
+  const client = usePublicClient({ chainId })
   const [trade, setTrade] = useState<BagTrade | undefined>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +68,7 @@ export function useSwapTrade(input?: Currency, output?: Currency, typedValue?: s
     return () => {
       cancelled = true
     }
-  }, [client, input, output, typedValue, independentField])
+  }, [client, input, output, typedValue, independentField, chainId])
 
   return { trade, loading, error, tradeType: independentField === 'INPUT' ? TradeType.EXACT_INPUT : TradeType.EXACT_OUTPUT }
 }

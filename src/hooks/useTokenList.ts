@@ -2,50 +2,104 @@ import { useEffect, useMemo, useState } from 'react'
 import { getAddress, isAddress } from 'viem'
 import { usePublicClient } from 'wagmi'
 import { ERC20_ABI } from '@/config/abis'
-import { PULSECHAIN_ID } from '@/config/chain'
-import { CURATED_TOKENS, type ListedToken, currencyKey } from '@/config/tokens'
+import { getNetwork } from '@/config/networks'
+import {
+  CURATED_TOKENS,
+  currencyKey,
+  nativeListed,
+  wrappedListed,
+  type ListedToken
+} from '@/config/tokens'
+import { fetchLiFiTokens } from '@/lib/lifi'
 
-const extraListUrl = import.meta.env.VITE_TOKEN_LIST_URL?.trim()
-
-function mergeLists(base: ListedToken[], extra: ListedToken[]): ListedToken[] {
+function mergeLists(base: ListedToken[]): ListedToken[] {
   const map = new Map<string, ListedToken>()
-  ;[...base, ...extra].forEach((token) => {
-    if (token.chainId !== PULSECHAIN_ID) return
-    map.set(currencyKey(token), token)
-  })
+  base.forEach((token) => map.set(currencyKey(token), token))
   return [...map.values()]
 }
 
-export function useTokenList() {
+export function useTokenList(chainId: number) {
+  const network = getNetwork(chainId)
   const [remote, setRemote] = useState<ListedToken[]>([])
 
   useEffect(() => {
-    if (!extraListUrl) return
     let cancelled = false
-    fetch(extraListUrl)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('token list fetch failed'))))
-      .then((json: { tokens?: ListedToken[] }) => {
-        if (cancelled || !Array.isArray(json.tokens)) return
-        setRemote(
-          json.tokens.filter(
-            (token) => token.chainId === PULSECHAIN_ID && isAddress(token.address) && token.symbol && token.decimals != null
-          )
+    const extras: ListedToken[] = []
+
+    async function load() {
+      const jobs: Promise<void>[] = []
+      if (network.tokenListUrl) {
+        jobs.push(
+          fetch(network.tokenListUrl)
+            .then((res) => (res.ok ? res.json() : Promise.reject()))
+            .then((json: { tokens?: ListedToken[] } | ListedToken[]) => {
+              const tokens = Array.isArray(json) ? json : json.tokens
+              if (!Array.isArray(tokens)) return
+              extras.push(
+                ...tokens
+                  .filter(
+                    (token) =>
+                      (!token.chainId || token.chainId === chainId) &&
+                      isAddress(token.address) &&
+                      token.symbol &&
+                      token.decimals != null
+                  )
+                  .map((token) => ({
+                    ...token,
+                    chainId,
+                    address: getAddress(token.address),
+                    source: 'list' as const
+                  }))
+                  .slice(0, 400)
+              )
+            })
+            .catch(() => undefined)
         )
-      })
-      .catch(() => {
-        // Curated list still works offline / if the remote list is unavailable.
-      })
+      }
+      if (network.swapBackend === 'lifi') {
+        jobs.push(
+          fetchLiFiTokens(chainId)
+            .then((tokens) => {
+              extras.push(
+                ...tokens
+                  .filter((token) => token.address && token.address !== '0x0000000000000000000000000000000000000000')
+                  .slice(0, 400)
+                  .map((token) => ({
+                    chainId,
+                    address: getAddress(token.address as `0x${string}`),
+                    symbol: token.symbol,
+                    name: token.name,
+                    decimals: token.decimals,
+                    logoURI: token.logoURI,
+                    source: 'aggregator' as const
+                  }))
+              )
+            })
+            .catch(() => undefined)
+        )
+      }
+      await Promise.all(jobs)
+      if (!cancelled) setRemote(extras)
+    }
+
+    setRemote([])
+    void load()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [chainId, network.swapBackend, network.tokenListUrl])
 
-  const tokens = useMemo(() => mergeLists(CURATED_TOKENS, remote), [remote])
-  return tokens
+  return useMemo(() => {
+    const starter = [nativeListed(network)]
+    const wrapped = wrappedListed(network)
+    if (wrapped) starter.push(wrapped)
+    const curated = chainId === 369 ? CURATED_TOKENS : []
+    return mergeLists([...starter, ...curated, ...remote])
+  }, [chainId, network, remote])
 }
 
-export function useImportedToken(query: string) {
-  const client = usePublicClient()
+export function useImportedToken(query: string, chainId: number) {
+  const client = usePublicClient({ chainId })
   const [token, setToken] = useState<ListedToken | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -65,11 +119,12 @@ export function useImportedToken(query: string) {
       .then(([symbol, name, decimals]) => {
         if (cancelled) return
         setToken({
-          chainId: PULSECHAIN_ID,
+          chainId,
           address,
           symbol,
           name,
-          decimals
+          decimals,
+          source: 'imported'
         })
       })
       .catch(() => {
@@ -81,7 +136,7 @@ export function useImportedToken(query: string) {
     return () => {
       cancelled = true
     }
-  }, [client, query])
+  }, [client, query, chainId])
 
   return { token, loading }
 }
