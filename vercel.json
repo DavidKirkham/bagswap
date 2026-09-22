@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/switch-api/:path*", "destination": "https://quote.switch.win/:path*" }
+  ]
+}

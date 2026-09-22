@@ -14,7 +14,7 @@ import { parseTypedAmount } from '@/lib/format'
 import { deadlineTimestamp } from '@/lib/swap'
 
 export function PoolPage() {
-  const tokens = useTokenList()
+  const tokens = useTokenList(369)
   const { address, isConnected } = useAccount()
   const client = usePublicClient()
   const { writeContractAsync, isPending } = useWriteContract()
@@ -97,7 +97,7 @@ export function PoolPage() {
         <header>
           <div>
             <h1>Pool</h1>
-            <p>Add liquidity to a PulseX V2 pair.</p>
+            <p>PulseX V2 liquidity on PulseChain (369) only. Switch the chain picker to PulseChain to manage LP.</p>
           </div>
           <SettingsMenu />
         </header>
@@ -127,6 +127,7 @@ export function PoolPage() {
           open={picking !== null}
           tokens={tokens}
           selected={picking === 'A' ? tokenA : tokenB}
+          chainId={369}
           onClose={() => setPicking(null)}
           onSelect={(token) => (picking === 'A' ? setTokenA(token) : setTokenB(token))}
         />

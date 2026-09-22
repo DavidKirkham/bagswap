@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { getFeeConfig, feePercentLabel } from '@/config/fees'
 import { useSettings } from '@/hooks/useSettings'
+import { shortenAddress } from '@/lib/currency'
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false)
-  const { slippageBips, deadlineMinutes, expertMode, update } = useSettings()
+  const { slippageBips, deadlineMinutes, expertMode, unlimitedApproval, customRpc, update } = useSettings()
+  const fee = getFeeConfig()
 
   return (
     <div className="settings">
@@ -44,47 +47,50 @@ export function SettingsMenu() {
               <span>minutes</span>
             </div>
           </label>
+          <p className="fee-readout">
+            BagSwap fee: {fee.enabled && fee.recipient ? `${feePercentLabel(fee.bps)} → ${shortenAddress(fee.recipient)}` : fee.warning}
+            <small>Recipient is baked at build time and cannot be changed in the UI.</small>
+          </p>
           <label className="expert">
             <input type="checkbox" checked={expertMode} onChange={(event) => update({ expertMode: event.target.checked })} />
-            Expert mode
+            Expert mode (still requires typing CONFIRM for ≥15% impact)
+          </label>
+          <label className="expert">
+            <input type="checkbox" checked={unlimitedApproval} onChange={(event) => update({ unlimitedApproval: event.target.checked })} />
+            Unlimited token approvals (dangerous — default is exact allowance)
+          </label>
+          <label>
+            PulseChain RPC override
+            <input
+              value={customRpc}
+              placeholder="https://…"
+              onChange={(event) => update({ customRpc: event.target.value })}
+            />
+            <small>Reload the app after changing RPC.</small>
           </label>
         </div>
       ) : null}
       <style>{`
         .settings { position: relative; }
         .gear {
-          border: 1px solid var(--line-kraft);
-          background: transparent;
-          border-radius: 999px;
-          padding: 8px 14px;
-          color: var(--kraft-ink);
+          border: 1px solid var(--line-kraft); background: transparent; border-radius: 999px;
+          padding: 8px 14px; color: var(--kraft-ink);
         }
         .panel {
-          position: absolute;
-          right: 0;
-          top: calc(100% + 8px);
-          width: 280px;
-          background: var(--kraft-strong);
-          border-radius: 16px;
-          padding: 14px;
-          box-shadow: var(--shadow-card);
-          z-index: 8;
-          display: grid;
-          gap: 12px;
-          color: var(--ink);
+          position: absolute; right: 0; top: calc(100% + 8px); width: 300px;
+          background: var(--kraft-strong); border-radius: 16px; padding: 14px;
+          box-shadow: var(--shadow-card); z-index: 8; display: grid; gap: 12px; color: var(--ink);
         }
         .panel label { display: grid; gap: 8px; font-size: 13px; }
         .pills { display: flex; gap: 6px; }
-        .pills button, .pills input, .deadline input {
-          border: 1px solid var(--line-kraft);
-          border-radius: 10px;
-          background: white;
-          padding: 6px 8px;
-          width: 58px;
+        .pills button, .pills input, .deadline input, .panel input[placeholder] {
+          border: 1px solid var(--line-kraft); border-radius: 10px; background: white; padding: 6px 8px;
         }
         .pills button.on { background: var(--amber); border-color: var(--amber); }
         .deadline { display: flex; align-items: center; gap: 8px; }
-        .expert { display: flex; align-items: center; gap: 8px; }
+        .expert { display: flex; align-items: flex-start; gap: 8px; }
+        .fee-readout { font-size: 12px; margin: 0; }
+        .fee-readout small, label small { display: block; color: var(--kraft-ink); opacity: 0.75; }
       `}</style>
     </div>
   )

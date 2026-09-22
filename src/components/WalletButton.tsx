@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi'
-import { PULSECHAIN_ID } from '@/config/chain'
+import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import { walletConnectConfigured } from '@/config/wagmi'
+import { useActiveChainId } from '@/hooks/useActiveChain'
+import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { shortenAddress } from '@/lib/currency'
 
 function connectorLabel(name: string): string {
@@ -14,15 +15,16 @@ export function WalletButton() {
   const { address, isConnected, chainId } = useAccount()
   const { connect, connectors, isPending, error } = useConnect()
   const { disconnect } = useDisconnect()
-  const { switchChain, isPending: switching } = useSwitchChain()
+  const { network } = useActiveChainId()
+  const { ensureChain, switching } = useEnsureNetwork()
   const [open, setOpen] = useState(false)
 
-  const wrongNetwork = isConnected && chainId !== PULSECHAIN_ID
+  const wrongNetwork = isConnected && chainId !== network.id
 
   if (wrongNetwork) {
     return (
-      <button type="button" className="cta warn" onClick={() => switchChain({ chainId: PULSECHAIN_ID })} disabled={switching}>
-        Switch to PulseChain
+      <button type="button" className="cta warn" onClick={() => void ensureChain(network)} disabled={switching}>
+        Switch to {network.name}
       </button>
     )
   }
@@ -44,14 +46,17 @@ export function WalletButton() {
         <div className="modal-backdrop" onClick={() => setOpen(false)} role="presentation">
           <div className="modal card-kraft" onClick={(event) => event.stopPropagation()}>
             <h2>Connect a wallet</h2>
-            <p>BagSwap targets PulseChain only (chain id 369).</p>
+            <p>
+              Injected browser wallets and WalletConnect. Default network in the app is {network.name} (chain {network.id}
+              ).
+            </p>
             <div className="options">
               {connectors.map((connector) => (
                 <button
                   key={connector.uid}
                   type="button"
                   onClick={() => {
-                    connect({ connector, chainId: PULSECHAIN_ID })
+                    connect({ connector, chainId: network.id })
                     setOpen(false)
                   }}
                   disabled={isPending}
@@ -61,7 +66,7 @@ export function WalletButton() {
               ))}
             </div>
             {walletConnectConfigured ? (
-              <p className="hint">WalletConnect opens a QR code for mobile wallets (MetaMask, Rainbow, Trust, and others).</p>
+              <p className="hint">WalletConnect opens a QR code for mobile wallets.</p>
             ) : (
               <p className="hint">WalletConnect is disabled until you set VITE_WALLETCONNECT_PROJECT_ID.</p>
             )}

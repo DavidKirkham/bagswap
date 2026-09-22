@@ -1,22 +1,22 @@
 import { Currency } from '@uniswap/sdk-core'
 import { useAccount, useBalance, useReadContract } from 'wagmi'
 import { ERC20_ABI } from '@/config/abis'
-import { PULSECHAIN_ID } from '@/config/chain'
 
-export function useCurrencyBalance(currency?: Currency) {
+export function useCurrencyBalance(currency?: Currency, chainId?: number) {
   const { address } = useAccount()
+  const id = chainId ?? currency?.chainId
   const native = useBalance({
     address,
-    chainId: PULSECHAIN_ID,
-    query: { enabled: Boolean(address && currency?.isNative) }
+    chainId: id,
+    query: { enabled: Boolean(address && currency?.isNative && id) }
   })
   const token = useReadContract({
     address: currency && !currency.isNative ? (currency.wrapped.address as `0x${string}`) : undefined,
     abi: ERC20_ABI,
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
-    chainId: PULSECHAIN_ID,
-    query: { enabled: Boolean(address && currency && !currency.isNative) }
+    chainId: id,
+    query: { enabled: Boolean(address && currency && !currency.isNative && id) }
   })
 
   if (!currency) return { value: 0n, formatted: '0', refetch: () => undefined }

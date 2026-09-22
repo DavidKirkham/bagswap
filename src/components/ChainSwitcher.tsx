@@ -1,0 +1,134 @@
+import { useMemo, useState } from 'react'
+import { NETWORKS, type BagNetwork } from '@/config/networks'
+import { useActiveChainId } from '@/hooks/useActiveChain'
+import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
+
+const FAV_KEY = 'bagswap.chain.favorites'
+
+function readFavs(): number[] {
+  try {
+    const raw = localStorage.getItem(FAV_KEY)
+    const parsed = raw ? (JSON.parse(raw) as number[]) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+export function ChainSwitcher() {
+  const { chainId, network, setChainId } = useActiveChainId()
+  const { ensureChain, error } = useEnsureNetwork()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [favs, setFavs] = useState<number[]>(readFavs)
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const list = [...NETWORKS].sort((a, b) => {
+      const af = favs.includes(a.id) || a.featured ? 0 : 1
+      const bf = favs.includes(b.id) || b.featured ? 0 : 1
+      if (af !== bf) return af - bf
+      return a.name.localeCompare(b.name)
+    })
+    if (!q) return list
+    return list.filter(
+      (net) =>
+        net.name.toLowerCase().includes(q) ||
+        net.nativeSymbol.toLowerCase().includes(q) ||
+        String(net.id) === q ||
+        net.key.toLowerCase().includes(q)
+    )
+  }, [query, favs])
+
+  async function pick(net: BagNetwork) {
+    setChainId(net.id)
+    await ensureChain(net)
+    setOpen(false)
+  }
+
+  function toggleFav(id: number, event: React.MouseEvent) {
+    event.stopPropagation()
+    const next = favs.includes(id) ? favs.filter((item) => item !== id) : [id, ...favs]
+    setFavs(next)
+    localStorage.setItem(FAV_KEY, JSON.stringify(next))
+  }
+
+  return (
+    <>
+      <button type="button" className="chain-btn" onClick={() => setOpen(true)} title={`${network.name} (${network.id})`}>
+        <span className="dot" />
+        {network.name}
+        <small>{network.id}</small>
+      </button>
+      {open ? (
+        <div className="modal-backdrop" onClick={() => setOpen(false)} role="presentation">
+          <div className="modal card-kraft chain-modal" onClick={(event) => event.stopPropagation()}>
+            <h2>Select a network</h2>
+            <p className="hint">
+              {NETWORKS.length} EVM chains. PulseChain (369) is first-class. Search by name or chain id.
+            </p>
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search Ethereum, Base, 369…"
+            />
+            <div className="chain-list">
+              {filtered.map((net) => (
+                <button type="button" key={net.id} className={net.id === chainId ? 'on' : ''} onClick={() => void pick(net)}>
+                  <span>
+                    <strong>{net.name}</strong>
+                    <em>
+                      {net.id} · {net.nativeSymbol}
+                      {net.swapBackend === 'pulsex-v2'
+                        ? ' · PulseX V2'
+                        : net.swapBackend === 'lifi'
+                          ? ' · aggregator'
+                          : ' · network only'}
+                      {net.limitOrders === 'switch' ? ' · limits' : ''}
+                    </em>
+                  </span>
+                  <span
+                    className={`star ${favs.includes(net.id) ? 'lit' : ''}`}
+                    onClick={(event) => toggleFav(net.id, event)}
+                    role="presentation"
+                  >
+                    ★
+                  </span>
+                </button>
+              ))}
+            </div>
+            {error ? <p className="err">{error}</p> : null}
+            <button type="button" className="close" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <style>{`
+        .chain-btn {
+          display: flex; align-items: center; gap: 8px;
+          border: 1px solid var(--line-dark); background: transparent; color: var(--text-cream);
+          border-radius: 999px; padding: 8px 12px; font-weight: 600;
+        }
+        .chain-btn small { color: var(--text-dim); font-weight: 500; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+        .chain-modal { width: min(460px, calc(100% - 32px)); max-height: min(80vh, 640px); display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+        .chain-modal input { border: 1px solid var(--line-kraft); border-radius: 12px; padding: 10px 12px; background: var(--kraft-strong); }
+        .chain-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+        .chain-list button {
+          display: flex; justify-content: space-between; align-items: center; gap: 8px;
+          border: 0; background: transparent; text-align: left; padding: 10px; border-radius: 12px; color: inherit;
+        }
+        .chain-list button.on, .chain-list button:hover { background: rgba(26,18,12,0.06); }
+        .chain-list strong, .chain-list em { display: block; }
+        .chain-list em { font-style: normal; font-size: 12px; color: var(--kraft-ink); opacity: 0.7; }
+        .star { border: 0; background: transparent; color: #c4b09a; }
+        .star.lit { color: var(--amber-pressed); }
+        .hint { margin: 0; font-size: 13px; color: var(--kraft-ink); }
+        .err { color: var(--danger); font-size: 13px; }
+        .close { border: 1px solid var(--line-kraft); background: white; border-radius: 12px; padding: 10px; }
+      `}</style>
+    </>
+  )
+}

@@ -3,38 +3,57 @@ import { isAddress } from 'viem'
 import type { ListedToken } from '@/config/tokens'
 import { currencyKey } from '@/config/tokens'
 import { useImportedToken } from '@/hooks/useTokenList'
+import { favoriteKeys, pushRecent, recentKeys, toggleFavorite } from '@/lib/tokenPrefs'
 import { TokenLogo } from './TokenLogo'
 
 export function TokenModal({
   open,
   tokens,
   selected,
+  chainId,
   onClose,
   onSelect
 }: {
   open: boolean
   tokens: ListedToken[]
   selected?: ListedToken
+  chainId: number
   onClose: () => void
   onSelect: (token: ListedToken) => void
 }) {
   const [query, setQuery] = useState('')
-  const { token: imported, loading } = useImportedToken(query)
+  const { token: imported, loading } = useImportedToken(query, chainId)
+  const favs = favoriteKeys()
+  const recents = recentKeys()
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return tokens
-    return tokens.filter(
+    const sorted = [...tokens].sort((a, b) => {
+      const ak = currencyKey(a)
+      const bk = currencyKey(b)
+      const as = (favs.includes(ak) ? 0 : 1) + (recents.includes(ak) ? 0 : 1)
+      const bs = (favs.includes(bk) ? 0 : 1) + (recents.includes(bk) ? 0 : 1)
+      if (as !== bs) return as - bs
+      return a.symbol.localeCompare(b.symbol)
+    })
+    if (!q) return sorted
+    return sorted.filter(
       (token) =>
         token.symbol.toLowerCase().includes(q) ||
         token.name.toLowerCase().includes(q) ||
         token.address.toLowerCase() === q
     )
-  }, [tokens, query])
+  }, [tokens, query, favs, recents])
 
   if (!open) return null
 
   const showImport = isAddress(query) && imported && !tokens.some((t) => currencyKey(t) === currencyKey(imported))
+
+  function choose(token: ListedToken) {
+    pushRecent(token)
+    onSelect(token)
+    onClose()
+  }
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -45,26 +64,14 @@ export function TokenModal({
             ×
           </button>
         </header>
-        <input
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name or paste address"
-        />
+        <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or paste address" />
         <div className="token-list">
           {showImport && imported ? (
-            <button
-              type="button"
-              className="token-row"
-              onClick={() => {
-                onSelect(imported)
-                onClose()
-              }}
-            >
+            <button type="button" className="token-row" onClick={() => choose(imported)}>
               <TokenLogo token={imported} />
               <div>
                 <strong>{imported.symbol}</strong>
-                <span>{imported.name} · imported</span>
+                <span>Unknown / imported — unverified contract. Scam and honeypot risk. Not a safety guarantee if you continue.</span>
               </div>
             </button>
           ) : null}
@@ -74,16 +81,25 @@ export function TokenModal({
               key={currencyKey(token)}
               className="token-row"
               disabled={selected && currencyKey(selected) === currencyKey(token)}
-              onClick={() => {
-                onSelect(token)
-                onClose()
-              }}
+              onClick={() => choose(token)}
             >
               <TokenLogo token={token} />
               <div>
                 <strong>{token.symbol}</strong>
-                <span>{token.name}</span>
+                <span>
+                  {token.name} · {token.source === 'curated' ? 'curated list' : token.source === 'imported' ? 'imported' : 'token list'}
+                </span>
               </div>
+              <span
+                className="star"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  toggleFavorite(token)
+                }}
+                role="presentation"
+              >
+                {favs.includes(currencyKey(token)) ? '★' : '☆'}
+              </span>
             </button>
           ))}
           {filtered.length === 0 && !showImport && !loading ? <p className="empty">No tokens match that search.</p> : null}
@@ -91,67 +107,24 @@ export function TokenModal({
       </div>
       <style>{`
         .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: rgba(9, 7, 5, 0.72);
-          display: grid;
-          place-items: center;
-          padding: 24px;
-          z-index: 40;
+          position: fixed; inset: 0; background: rgba(9, 7, 5, 0.72);
+          display: grid; place-items: center; padding: 24px; z-index: 40;
         }
-        .modal {
-          width: min(460px, 100%);
-          max-height: min(72vh, 640px);
-          padding: 20px;
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-        }
-        .modal header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .modal h2 {
-          margin: 0;
-          font-family: var(--font-display);
-          font-size: 24px;
-        }
-        .modal input {
-          border: 1px solid var(--line-kraft);
-          border-radius: 12px;
-          padding: 12px 14px;
-          background: var(--kraft-strong);
-          color: var(--ink);
-        }
-        .token-list {
-          overflow: auto;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
+        .modal { width: min(460px, 100%); max-height: min(72vh, 640px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .modal header { display: flex; justify-content: space-between; align-items: center; }
+        .modal h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
+        .modal input { border: 1px solid var(--line-kraft); border-radius: 12px; padding: 12px 14px; background: var(--kraft-strong); color: var(--ink); }
+        .token-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
         .token-row {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          border: 0;
-          background: transparent;
-          text-align: left;
-          padding: 10px 8px;
-          border-radius: 12px;
-          color: inherit;
+          display: flex; align-items: center; gap: 12px; border: 0; background: transparent;
+          text-align: left; padding: 10px 8px; border-radius: 12px; color: inherit;
         }
         .token-row:hover { background: rgba(26, 18, 12, 0.06); }
         .token-row:disabled { opacity: 0.45; }
         .token-row strong, .token-row span { display: block; }
         .token-row span { font-size: 12px; color: var(--kraft-ink); opacity: 0.7; }
-        .ghost {
-          border: 0;
-          background: transparent;
-          font-size: 28px;
-          line-height: 1;
-          color: inherit;
-        }
+        .star { margin-left: auto; color: var(--amber-pressed); }
+        .ghost { border: 0; background: transparent; font-size: 28px; line-height: 1; color: inherit; }
         .empty { margin: 16px 8px; color: var(--kraft-ink); }
       `}</style>
     </div>

@@ -4,6 +4,7 @@ const path = require('node:path')
 app.setName('BagSwap')
 
 const PROTOCOL = 'bagswap'
+const SWITCH_API = 'https://quote.switch.win'
 
 let mainWindow = null
 let tray = null
@@ -12,9 +13,17 @@ function iconPath() {
   return path.join(__dirname, '..', 'build', 'icon.png')
 }
 
-function isExternalWalletUrl(url) {
+function isAllowedExternal(url) {
   if (!url) return false
-  return /^(wc:|bagswap:|https?:|metamask:|trust:|rainbow:|cbwallet:|imtoken:|coin98:)/i.test(url)
+  if (url.startsWith('wc:') || url.startsWith(`${PROTOCOL}:`)) return true
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'https:') return true
+    if (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) return true
+    return false
+  } catch {
+    return false
+  }
 }
 
 function protocolUrlFromArgv(argv) {
@@ -42,7 +51,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false
     }
   })
 
@@ -53,11 +64,8 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   }
 
-  // WalletConnect QR modal / wallet apps open wc: and https links in a new window.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (isExternalWalletUrl(url)) {
-      shell.openExternal(url)
-    }
+    if (isAllowedExternal(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
 
@@ -68,7 +76,7 @@ function createWindow() {
       sendProtocolUrl(url)
       return
     }
-    if (isExternalWalletUrl(url)) shell.openExternal(url)
+    if (isAllowedExternal(url)) shell.openExternal(url)
   })
 
   mainWindow.on('closed', () => {
@@ -152,6 +160,23 @@ ipcMain.handle('desktop-info', () => ({
   platform: process.platform,
   protocol: PROTOCOL
 }))
+
+ipcMain.handle('switch-api', async (_event, payload) => {
+  const pathName = typeof payload?.path === 'string' ? payload.path : ''
+  if (!pathName.startsWith('/') || pathName.includes('://') || pathName.includes('..')) {
+    return { ok: false, status: 400, text: 'Invalid Switch API path' }
+  }
+  const url = `${SWITCH_API}${pathName}`
+  const res = await fetch(url, {
+    method: payload.method || 'GET',
+    headers: {
+      accept: 'application/json',
+      ...(payload.body ? { 'content-type': 'application/json' } : {})
+    },
+    body: payload.body
+  })
+  return { ok: res.ok, status: res.status, text: await res.text() }
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

@@ -26,9 +26,12 @@ Material changes from the Uniswap interface
 * PulseX V2-compatible factory/router/WPLS addresses and init code hash.
 * Wallet stack replaced with wagmi / viem / WalletConnect v2.
 * Build system replaced (Create React App -> Vite). Desktop shell added (Electron).
+* PulseChain remains first-class (PulseX V2 + Switch limit orders); additional EVM
+  chains are switched via a registry and swapped through LI.FI when supported.
 * Visual identity replaced: BagSwap wordmark and bag icon; espresso / kraft / amber
   theme. Uniswap name, unicorn mark, pink/magenta chrome, and stock layout removed.
 * Two-panel desktop layout (swap card + market summary).
+* Interface fee (production) is a 30 bps input skim to a build-time recipient.
 
 Trademarks
 ----------

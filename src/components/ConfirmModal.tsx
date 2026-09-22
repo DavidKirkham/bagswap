@@ -1,65 +1,99 @@
 import type { CurrencyAmount, Currency } from '@uniswap/sdk-core'
 import type { ListedToken } from '@/config/tokens'
-import { formatAmount, formatPercent } from '@/lib/format'
+import { formatAmount, formatPercent, formatRawAmount } from '@/lib/format'
 import { routeLabel, type BagTrade } from '@/lib/quotes'
+import { lifiRouteLabel, type LiFiQuote } from '@/lib/lifi'
 import { TokenLogo } from './TokenLogo'
 
 export function ConfirmModal({
   open,
   trade,
+  lifi,
   inputToken,
   outputToken,
   slippageLabel,
+  feeLabel,
+  chainLabel,
+  needsTypedConfirm,
+  typedConfirm,
+  onTypedConfirm,
   onClose,
   onConfirm,
   pending
 }: {
   open: boolean
-  trade: BagTrade
+  trade?: BagTrade
+  lifi?: LiFiQuote | null
   inputToken: ListedToken
   outputToken: ListedToken
   slippageLabel: string
+  feeLabel: string
+  chainLabel: string
+  needsTypedConfirm?: boolean
+  typedConfirm?: string
+  onTypedConfirm?: (value: string) => void
   onClose: () => void
   onConfirm: () => void
   pending?: boolean
 }) {
   if (!open) return null
-  const inAmount = trade.inputAmount as CurrencyAmount<Currency>
-  const outAmount = trade.outputAmount as CurrencyAmount<Currency>
+  const inAmount = trade ? formatAmount(trade.inputAmount as CurrencyAmount<Currency>) : undefined
+  const outAmount = trade
+    ? formatAmount(trade.outputAmount as CurrencyAmount<Currency>)
+    : lifi
+      ? formatRawAmount(BigInt(lifi.estimate.toAmount), outputToken.decimals)
+      : '—'
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div className="modal card-kraft" onClick={(event) => event.stopPropagation()}>
         <h2>Confirm swap</h2>
+        <p className="chain">{chainLabel}</p>
         <div className="legs">
           <div>
             <TokenLogo token={inputToken} />
             <strong>
-              {formatAmount(inAmount)} {inputToken.symbol}
+              {inAmount ?? 'typed in'} {inputToken.symbol}
             </strong>
           </div>
           <span>↓</span>
           <div>
             <TokenLogo token={outputToken} />
             <strong>
-              {formatAmount(outAmount)} {outputToken.symbol}
+              {outAmount} {outputToken.symbol}
             </strong>
           </div>
         </div>
         <ul>
           <li>
             <span>Route</span>
-            <b>{routeLabel(trade)}</b>
+            <b>{trade ? routeLabel(trade) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
           </li>
-          <li>
-            <span>Price impact</span>
-            <b>{formatPercent(trade.priceImpact)}</b>
-          </li>
+          {trade ? (
+            <li>
+              <span>Price impact</span>
+              <b>{formatPercent(trade.priceImpact)}</b>
+            </li>
+          ) : null}
           <li>
             <span>Slippage</span>
             <b>{slippageLabel}</b>
           </li>
+          <li>
+            <span>BagSwap fee</span>
+            <b>{feeLabel}</b>
+          </li>
+          <li>
+            <span>Deadline</span>
+            <b>enforced on-chain / quote</b>
+          </li>
         </ul>
+        {needsTypedConfirm ? (
+          <label className="type-confirm">
+            High price impact. Type CONFIRM
+            <input value={typedConfirm} onChange={(event) => onTypedConfirm?.(event.target.value)} />
+          </label>
+        ) : null}
         <button type="button" className="go" onClick={onConfirm} disabled={pending}>
           {pending ? 'Confirm in wallet…' : 'Confirm swap'}
         </button>
@@ -69,26 +103,19 @@ export function ConfirmModal({
       </div>
       <style>{`
         .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: rgba(9, 7, 5, 0.72);
-          display: grid;
-          place-items: center;
-          z-index: 50;
+          position: fixed; inset: 0; background: rgba(9, 7, 5, 0.72);
+          display: grid; place-items: center; z-index: 50;
         }
         .modal { width: min(420px, calc(100% - 32px)); padding: 22px; }
-        .modal h2 { margin: 0 0 16px; font-family: var(--font-display); }
+        .modal h2 { margin: 0 0 8px; font-family: var(--font-display); }
+        .chain { margin: 0 0 12px; color: var(--kraft-ink); font-size: 13px; }
         .legs { display: grid; gap: 8px; margin-bottom: 16px; }
         .legs div { display: flex; gap: 10px; align-items: center; }
         ul { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
         li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-        .go, .close {
-          width: 100%;
-          border: 0;
-          border-radius: 14px;
-          padding: 12px;
-          margin-top: 8px;
-        }
+        .type-confirm { display: grid; gap: 6px; font-size: 13px; margin-bottom: 8px; }
+        .type-confirm input { border: 1px solid var(--line-kraft); border-radius: 10px; padding: 8px; }
+        .go, .close { width: 100%; border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; }
         .go { background: var(--amber); font-weight: 700; }
         .close { background: transparent; }
       `}</style>

@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0F0B08" />
     <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https://dexscreener.com https://www.geckoterminal.com https://verify.walletconnect.com https://verify.walletconnect.org https://secure.walletconnect.com https://secure.walletconnect.org; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta
       name="description"
-      content="BagSwap is a PulseChain-only DEX interface for swapping PRC-20 tokens."
+      content="BagSwap is a multi-chain DEX interface with first-class PulseChain support."
     />
     <meta property="og:title" content="BagSwap" />
-    <meta property="og:description" content="Swap on PulseChain. Independent DEX interface." />
+    <meta property="og:description" content="Swap on PulseChain and 100+ EVM networks. Independent DEX interface." />
     <meta property="og:type" content="website" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./site.webmanifest" />
     <title>BagSwap</title>
