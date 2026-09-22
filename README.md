@@ -102,7 +102,59 @@ Optional:
 - `VITE_TOKEN_LIST_URL` — extra Uniswap-format list (PulseChain)
 - `npm run networks:enrich` — refresh LI.FI backends, RPCs, token lists (does not invent routers)
 
-Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://`. Electron `openExternal` allowlist: `https`, `wc`, `bagswap`.
+Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://`. Electron `openExternal` allowlist: `https`, `wc`, `bagswap`. Production desktop bundles use `ELECTRON_BUILD=1` so assets stay relative for `file://`.
+
+## Public website (bagswap.me)
+
+One Vite/React app. Marketing and the DEX ship together.
+
+| Path | Page |
+| --- | --- |
+| `/` | Marketing site (hero, features, chains, download, fees) |
+| `/swap` | DEX — market + limit swap |
+| `/app` | Alias → `/swap` |
+| `/pool` | PulseX V2 liquidity (PulseChain) |
+| `/explore` | Token lists |
+| `/portfolio` | Balances + local activity |
+
+Legacy `#/swap` hashes redirect to `/swap` on the web. The desktop app still uses hash routes under `file://` and opens on Swap.
+
+### Deploy on Vercel
+
+1. Import [DavidKirkham/bagswap](https://github.com/DavidKirkham/bagswap) (Framework Preset: Vite, output `dist`, `npm run build`).
+2. Production env is already in `.env.production` (WalletConnect + fee recipient). Add `VITE_LIFI_API_KEY` in the Vercel project only if you want higher aggregator limits — never commit it.
+3. After the first deploy you get a URL like `https://bagswap.vercel.app` (Vercel may append a hash). Confirm `/` is the landing and `/swap` loads the DEX.
+
+`vercel.json` already: SPA fallback to `index.html`, `/switch-api` proxy to Switch, CSP headers.
+
+### Point bagswap.me (Squarespace Domains) at Vercel
+
+bagswap.me currently uses **Squarespace nameservers**. You can keep them and add records in Squarespace DNS, or change nameservers to Vercel.
+
+**Option A — keep Squarespace nameservers (recommended if email/other DNS stays at Squarespace)**
+
+In Squarespace → Domains → bagswap.me → DNS:
+
+| Type | Host | Data | TTL |
+| --- | --- | --- | --- |
+| A | `@` | `76.76.21.21` | default |
+| CNAME | `www` | `cname.vercel-dns.com` | default |
+
+Then in Vercel → Project → Settings → Domains → add `bagswap.me` and `www.bagswap.me`. Set `bagswap.me` as the primary and redirect `www` → apex (or the reverse). Vercel will issue HTTPS.
+
+If Vercel shows a different A/CNAME after you add the domain, use **those** values — they override the table above.
+
+**Option B — Vercel nameservers**
+
+In Vercel, add `bagswap.me` and choose “Nameservers”. Copy `ns1.vercel-dns.com` / `ns2.vercel-dns.com` (or whatever Vercel displays) into Squarespace → Domain → Nameservers. Apex and www are then managed entirely by Vercel.
+
+`bagswap.com` can be added later as an alias on the same Vercel project with the same A/CNAME pattern.
+
+### Production metadata
+
+`index.html` sets title, description, canonical `https://bagswap.me/`, Open Graph / Twitter image `https://bagswap.me/og.png` (1200×630), and favicon `/favicon.svg`.
+
+## Security (short)
 
 ## Security (short)
 

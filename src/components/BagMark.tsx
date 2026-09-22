@@ -15,7 +15,7 @@ export function BagWordmark() {
       <BagIcon />
       <div>
         <strong>BagSwap</strong>
-        <span>PulseChain DEX</span>
+        <span>Multi-chain DEX</span>
       </div>
       <style>{`
         .wordmark {

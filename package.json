@@ -11,15 +11,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:electron": "tsc --noEmit && cross-env ELECTRON_BUILD=1 vite build",
     "preview": "vite preview",
     "desktop:dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
-    "desktop:build": "npm run build && electron-builder --publish never",
-    "desktop:build:win": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win nsis portable --x64 --publish never",
-    "desktop:build:mac": "npm run build && electron-builder --mac dmg --publish never",
-    "desktop:build:linux": "npm run build && electron-builder --linux AppImage --x64 --publish never",
+    "desktop:build": "npm run build:electron && electron-builder --publish never",
+    "desktop:build:win": "npm run build:electron && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win nsis portable --x64 --publish never",
+    "desktop:build:mac": "npm run build:electron && electron-builder --mac dmg --publish never",
+    "desktop:build:linux": "npm run build:electron && electron-builder --linux AppImage --x64 --publish never",
     "verify:pulsechain": "node scripts/verify-pulsechain.mjs",
     "networks:enrich": "node scripts/enrich-networks.mjs",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs && node scripts/generate-og.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.67.2",

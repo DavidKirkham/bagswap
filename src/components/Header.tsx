@@ -10,9 +10,7 @@ export function Header() {
         <BagWordmark />
       </NavLink>
       <nav>
-        <NavLink to="/" end>
-          Swap
-        </NavLink>
+        <NavLink to="/swap">Swap</NavLink>
         <NavLink to="/pool">Pool</NavLink>
         <NavLink to="/explore">Explore</NavLink>
         <NavLink to="/portfolio">Portfolio</NavLink>

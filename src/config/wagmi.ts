@@ -15,8 +15,8 @@ const connectors = [
     metadata: {
       name: 'BagSwap',
       description: 'Multi-chain DEX interface',
-      url: 'https://github.com/DavidKirkham/bagswap',
-      icons: ['https://github.com/DavidKirkham/bagswap/raw/main/public/favicon.svg']
+      url: 'https://bagswap.me',
+      icons: ['https://bagswap.me/favicon.svg']
     }
   })
 ]

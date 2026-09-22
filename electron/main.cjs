@@ -59,9 +59,10 @@ function createWindow() {
 
   const devUrl = process.env.VITE_DEV_SERVER_URL
   if (devUrl) {
-    mainWindow.loadURL(devUrl)
+    const base = devUrl.replace(/\/$/, '')
+    mainWindow.loadURL(`${base}/swap`)
   } else {
-    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
+    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: '/swap' })
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {

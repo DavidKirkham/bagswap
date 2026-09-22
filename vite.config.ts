@@ -17,7 +17,7 @@ const csp = [
 ].join('; ')
 
 export default defineConfig({
-  base: './',
+  base: process.env.ELECTRON_BUILD ? './' : '/',
   plugins: [react()],
   resolve: {
     alias: {
