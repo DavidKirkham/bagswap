@@ -4,6 +4,13 @@ import registry from './networks.json'
 export type SwapBackend = 'pulsex-v2' | 'lifi' | 'none'
 export type LimitBackend = 'switch' | 'none'
 
+export type QuoteToken = {
+  address: string
+  symbol: string
+  name: string
+  decimals: number
+}
+
 export type BagNetwork = {
   id: number
   key: string
@@ -17,6 +24,8 @@ export type BagNetwork = {
   multicall3: string
   wrappedNative: string | null
   tokenListUrl: string | null
+  quoteToken?: QuoteToken | null
+  dexScreenerSlug?: string | null
   swapBackend: SwapBackend
   limitOrders: LimitBackend
   featured: boolean
@@ -27,7 +36,10 @@ export const NETWORKS: BagNetwork[] = (registry as BagNetwork[]).map((net) => ({
   rpcUrls: net.rpcUrls.filter(Boolean),
   explorerUrl: net.explorerUrl.replace(/\/$/, ''),
   wrappedNative: net.wrappedNative ? getAddress(net.wrappedNative) : null,
-  multicall3: getAddress(net.multicall3 as `0x${string}`)
+  multicall3: getAddress(net.multicall3 as `0x${string}`),
+  quoteToken: net.quoteToken
+    ? { ...net.quoteToken, address: getAddress(net.quoteToken.address as `0x${string}`) }
+    : null
 }))
 
 export const NETWORK_BY_ID = new Map(NETWORKS.map((net) => [net.id, net]))

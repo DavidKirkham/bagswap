@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { Header } from './components/Header'
+import { WrongNetworkBanner } from './components/WrongNetworkBanner'
 import { useDesktopProtocol } from './hooks/useDesktopProtocol'
 import { ExplorePage } from './pages/ExplorePage'
 import { PoolPage } from './pages/PoolPage'
@@ -11,6 +12,7 @@ export function App() {
   return (
     <div className="app-shell">
       <Header />
+      <WrongNetworkBanner />
       <main className="page">
         <Routes>
           <Route path="/" element={<SwapPage />} />

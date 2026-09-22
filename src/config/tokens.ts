@@ -126,8 +126,18 @@ export function currencyKey(item: ListedToken): string {
 
 export function defaultPair(network: BagNetwork): { input: ListedToken; output: ListedToken } {
   const input = nativeListed(network)
-  if (network.id === PULSECHAIN_ID) {
-    return { input, output: CURATED_TOKENS[2] }
+  if (network.quoteToken) {
+    return {
+      input,
+      output: {
+        chainId: network.id,
+        address: network.quoteToken.address,
+        symbol: network.quoteToken.symbol,
+        name: network.quoteToken.name,
+        decimals: network.quoteToken.decimals,
+        source: 'list'
+      }
+    }
   }
   const wrapped = wrappedListed(network)
   return { input, output: wrapped ?? input }

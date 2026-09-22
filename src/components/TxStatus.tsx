@@ -1,11 +1,13 @@
-import { explorerTxUrl } from '@/lib/currency'
+import { explorerTxUrl } from '@/config/networks'
 
 export function TxStatus({
   hash,
+  chainId = 369,
   message,
   error
 }: {
   hash?: `0x${string}` | null
+  chainId?: number
   message?: string | null
   error?: string | null
 }) {
@@ -16,8 +18,8 @@ export function TxStatus({
       {hash ? (
         <>
           {' '}
-          <a href={explorerTxUrl(hash)} target="_blank" rel="noreferrer">
-            View on PulseScan
+          <a href={explorerTxUrl(chainId, hash)} target="_blank" rel="noreferrer">
+            View on explorer
           </a>
         </>
       ) : null}

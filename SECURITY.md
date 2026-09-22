@@ -37,7 +37,7 @@ Production builds bake:
 - `VITE_FEE_RECIPIENT=0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` (EIP-55 checksum verified)
 - `VITE_FEE_BPS=30` (0.30%)
 
-There is **no settings control** to change the recipient. Invalid / missing / zero addresses **fail closed** (no fee taken) instead of sending to a guessed address. Market swaps skim the fee from **input** with a real `transfer` / native send to that recipient, then swap the remainder.
+There is **no settings control** to change the recipient. Invalid / missing / zero addresses **fail closed** (no fee taken) instead of sending to a guessed address. Market swaps skim the fee from **input** with a real `transfer` / native send to that recipient, then swap the remainder (PulseX V2 on PulseChain and LI.FI same-chain routes). That skim is **not atomic** with the swap unless the wallet batches both transactions. Wrap/unwrap does not take a fee. Chains with no swap backend cannot take a fee.
 
 Limit fills are executed by Switch operators, not BagSwap’s swap path. BagSwap sets Switch `partnerAddress` to the same fee recipient when configured. That is Switch’s partner split of *their* protocol fee, not a second 30 bps BagSwap skim.
 

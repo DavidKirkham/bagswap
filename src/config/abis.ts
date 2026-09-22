@@ -158,7 +158,7 @@ export const PAIR_ABI = [
   }
 ] as const
 
-export const WPLS_ABI = [
+export const WETH9_ABI = [
   {
     type: 'function',
     name: 'deposit',
@@ -174,6 +174,8 @@ export const WPLS_ABI = [
     outputs: []
   }
 ] as const
+
+export const WPLS_ABI = WETH9_ABI
 
 /** Uniswap V2 / PulseX Router02 surface used by the interface. */
 export const ROUTER_ABI = [

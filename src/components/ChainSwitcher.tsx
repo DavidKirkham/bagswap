@@ -17,10 +17,12 @@ function readFavs(): number[] {
 
 export function ChainSwitcher() {
   const { chainId, network, setChainId } = useActiveChainId()
-  const { ensureChain, error } = useEnsureNetwork()
+  const { ensureChain, addChain, error } = useEnsureNetwork()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [favs, setFavs] = useState<number[]>(readFavs)
+  const [adding, setAdding] = useState<number | null>(null)
+  const [addError, setAddError] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -46,6 +48,19 @@ export function ChainSwitcher() {
     setOpen(false)
   }
 
+  async function addToWallet(net: BagNetwork, event: React.MouseEvent) {
+    event.stopPropagation()
+    setAddError(null)
+    setAdding(net.id)
+    try {
+      await addChain(net)
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : `Could not add ${net.name}`)
+    } finally {
+      setAdding(null)
+    }
+  }
+
   function toggleFav(id: number, event: React.MouseEvent) {
     event.stopPropagation()
     const next = favs.includes(id) ? favs.filter((item) => item !== id) : [id, ...favs]
@@ -65,7 +80,8 @@ export function ChainSwitcher() {
           <div className="modal card-kraft chain-modal" onClick={(event) => event.stopPropagation()}>
             <h2>Select a network</h2>
             <p className="hint">
-              {NETWORKS.length} EVM chains. PulseChain (369) is first-class. Search by name or chain id.
+              {NETWORKS.length} EVM chains. PulseChain (369) is first-class. Search by name or chain id. Add to wallet
+              sends wallet_addEthereumChain with RPC, explorer, and native currency.
             </p>
             <input
               autoFocus
@@ -88,17 +104,27 @@ export function ChainSwitcher() {
                       {net.limitOrders === 'switch' ? ' · limits' : ''}
                     </em>
                   </span>
-                  <span
-                    className={`star ${favs.includes(net.id) ? 'lit' : ''}`}
-                    onClick={(event) => toggleFav(net.id, event)}
-                    role="presentation"
-                  >
-                    ★
+                  <span className="row-actions">
+                    <span
+                      className="add"
+                      onClick={(event) => void addToWallet(net, event)}
+                      title="Add to wallet"
+                      role="presentation"
+                    >
+                      {adding === net.id ? '…' : 'Add'}
+                    </span>
+                    <span
+                      className={`star ${favs.includes(net.id) ? 'lit' : ''}`}
+                      onClick={(event) => toggleFav(net.id, event)}
+                      role="presentation"
+                    >
+                      ★
+                    </span>
                   </span>
                 </button>
               ))}
             </div>
-            {error ? <p className="err">{error}</p> : null}
+            {error || addError ? <p className="err">{error || addError}</p> : null}
             <button type="button" className="close" onClick={() => setOpen(false)}>
               Close
             </button>
@@ -123,6 +149,8 @@ export function ChainSwitcher() {
         .chain-list button.on, .chain-list button:hover { background: rgba(26,18,12,0.06); }
         .chain-list strong, .chain-list em { display: block; }
         .chain-list em { font-style: normal; font-size: 12px; color: var(--kraft-ink); opacity: 0.7; }
+        .row-actions { display: flex; align-items: center; gap: 8px; }
+        .add { font-size: 12px; font-weight: 700; color: var(--amber-pressed); }
         .star { border: 0; background: transparent; color: #c4b09a; }
         .star.lit { color: var(--amber-pressed); }
         .hint { margin: 0; font-size: 13px; color: var(--kraft-ink); }

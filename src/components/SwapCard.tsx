@@ -2,10 +2,10 @@ import { Percent } from '@uniswap/sdk-core'
 import { useEffect, useMemo, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
-import { ERC20_ABI, ROUTER_ABI, WPLS_ABI } from '@/config/abis'
-import { PULSEX_V2, WPLS_ADDRESS } from '@/config/chain'
+import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
+import { PULSEX_V2 } from '@/config/chain'
 import { getFeeConfig, splitFee, feePercentLabel } from '@/config/fees'
-import { getNetwork } from '@/config/networks'
+import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
@@ -14,9 +14,10 @@ import { formatAmount, formatRawAmount, parseTypedAmount } from '@/lib/format'
 import { priceImpactWarning, type BagTrade } from '@/lib/quotes'
 import { buildSwapCall, wrapKind } from '@/lib/swap'
 import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
+import { useLiFiQuote } from '@/hooks/useLiFiQuote'
+import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { simulateWrite, revertReason } from '@/lib/simulate'
 import { recordLocalTx } from '@/lib/txLog'
-import { explorerTxUrl } from '@/config/networks'
 import { shortenAddress } from '@/lib/currency'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
@@ -36,7 +37,8 @@ export function SwapCard({
   onInput,
   onOutput,
   onTyped,
-  onField
+  onField,
+  onQuote
 }: {
   chainId: number
   tokens: ListedToken[]
@@ -48,10 +50,12 @@ export function SwapCard({
   onOutput: (token: ListedToken) => void
   onTyped: (value: string) => void
   onField: (field: 'INPUT' | 'OUTPUT') => void
+  onQuote?: (state: { lifi: LiFiQuote | null; loading: boolean; error: string | null }) => void
 }) {
   const network = getNetwork(chainId)
   const fee = getFeeConfig()
   const { address, isConnected } = useAccount()
+  const { walletChainId } = useEnsureNetwork()
   const client = usePublicClient({ chainId })
   const { writeContractAsync, isPending } = useWriteContract()
   const { sendTransactionAsync } = useSendTransaction()
@@ -63,12 +67,10 @@ export function SwapCard({
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
-  const [lifi, setLifi] = useState<LiFiQuote | null>(null)
-  const [lifiLoading, setLifiLoading] = useState(false)
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
-  const wrap = chainId === 369 ? wrapKind(inputCurrency, outputCurrency) : null
+  const wrap = network.wrappedNative ? wrapKind(inputCurrency, outputCurrency) : null
   const inputBalance = useCurrencyBalance(inputCurrency, chainId)
   const outputBalance = useCurrencyBalance(outputCurrency, chainId)
 
@@ -81,43 +83,27 @@ export function SwapCard({
     chainId === 369 && network.swapBackend === 'pulsex-v2' ? inputCurrency : undefined,
     chainId === 369 && network.swapBackend === 'pulsex-v2' ? outputCurrency : undefined,
     chainId === 369 ? quoteTyped : undefined,
-    field
+    field,
+    369
   )
 
+  const {
+    quote: lifi,
+    loading: lifiLoading,
+    error: lifiError
+  } = useLiFiQuote({
+    enabled: network.swapBackend === 'lifi' && field === 'INPUT' && netAmount > 0n && !wrap,
+    chainId,
+    input,
+    output,
+    fromAmount: netAmount,
+    fromAddress: address,
+    slippageBips
+  })
+
   useEffect(() => {
-    if (network.swapBackend !== 'lifi' || field !== 'INPUT' || !address || netAmount === 0n || wrap) {
-      setLifi(null)
-      return
-    }
-    let cancelled = false
-    setLifiLoading(true)
-    fetchLiFiQuote({
-      chainId,
-      fromToken: lifiTokenAddress(input),
-      toToken: lifiTokenAddress(output),
-      fromAmount: netAmount.toString(),
-      fromAddress: address,
-      slippageBips
-    })
-      .then((quote) => {
-        if (!cancelled) {
-          setLifi(quote)
-          setError(null)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setLifi(null)
-          setError(err instanceof Error ? err.message : 'Quote failed')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLifiLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [network.swapBackend, field, address, netAmount, wrap, chainId, input, output, slippageBips])
+    onQuote?.({ lifi, loading: lifiLoading, error: lifiError })
+  }, [lifi, lifiLoading, lifiError, onQuote])
 
   const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
@@ -181,19 +167,39 @@ export function SwapCard({
   }
 
   async function executeWrap() {
-    const value = parseTypedAmount(typed, 18)
-    if (!value || !client || !address) return
+    const value = parseTypedAmount(typed, input.decimals)
+    const wrapped = network.wrappedNative
+    if (!value || !client || !address || !wrapped) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
     const hash =
       wrap === 'wrap'
-        ? await writeContractAsync({ address: WPLS_ADDRESS, abi: WPLS_ABI, functionName: 'deposit', value, chainId: 369 })
-        : await writeContractAsync({ address: WPLS_ADDRESS, abi: WPLS_ABI, functionName: 'withdraw', args: [value], chainId: 369 })
+        ? await writeContractAsync({
+            address: wrapped as `0x${string}`,
+            abi: WETH9_ABI,
+            functionName: 'deposit',
+            value,
+            chainId
+          })
+        : await writeContractAsync({
+            address: wrapped as `0x${string}`,
+            abi: WETH9_ABI,
+            functionName: 'withdraw',
+            args: [value],
+            chainId
+          })
     await client.waitForTransactionReceipt({ hash })
     setTxHash(hash)
-    recordLocalTx({ hash, kind: 'wrap', summary: wrap === 'wrap' ? 'Wrap PLS' : 'Unwrap WPLS', at: Date.now() })
+    recordLocalTx({
+      hash,
+      kind: 'wrap',
+      summary: wrap === 'wrap' ? `Wrap ${input.symbol}` : `Unwrap ${input.symbol}`,
+      at: Date.now()
+    })
   }
 
   async function executePulseSwap(current: BagTrade) {
     if (!address || !client) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
     const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
     const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
     if (feeAmount > 0n) {
@@ -228,12 +234,23 @@ export function SwapCard({
   }
 
   async function executeLifi() {
-    if (!lifi?.transactionRequest || !address || !client) return
+    if (!address || !client) return
+    if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    setStatus('Refreshing aggregator quote…')
+    const route = await fetchLiFiQuote({
+      chainId,
+      fromToken: lifiTokenAddress(input),
+      toToken: lifiTokenAddress(output),
+      fromAmount: netAmount.toString(),
+      fromAddress: address,
+      slippageBips
+    })
+    if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
     if (feeAmount > 0n) {
       setStatus('Sending BagSwap fee…')
       await payFee(input, feeAmount)
     }
-    const spender = lifi.estimate.approvalAddress as `0x${string}` | undefined
+    const spender = route.estimate.approvalAddress as `0x${string}` | undefined
     if (!input.isNative && spender) {
       setStatus('Checking allowance…')
       await ensureAllowance(input.address as `0x${string}`, spender, netAmount)
@@ -241,18 +258,18 @@ export function SwapCard({
     try {
       await client.call({
         account: address,
-        to: lifi.transactionRequest.to,
-        data: lifi.transactionRequest.data,
-        value: BigInt(lifi.transactionRequest.value || '0')
+        to: route.transactionRequest.to,
+        data: route.transactionRequest.data,
+        value: BigInt(route.transactionRequest.value || '0')
       })
     } catch (err) {
       throw new Error(`Swap simulation reverted: ${revertReason(err)}`)
     }
     setStatus('Confirm swap in wallet…')
     const hash = await sendTransactionAsync({
-      to: lifi.transactionRequest.to,
-      data: lifi.transactionRequest.data,
-      value: BigInt(lifi.transactionRequest.value || '0'),
+      to: route.transactionRequest.to,
+      data: route.transactionRequest.data,
+      value: BigInt(route.transactionRequest.value || '0'),
       chainId
     })
     setTxHash(hash)
@@ -307,22 +324,25 @@ export function SwapCard({
 
   const actionLabel = !isConnected
     ? 'Connect wallet'
-    : network.swapBackend === 'none'
-      ? `Swaps not wired on ${network.name}`
-      : wrap === 'wrap'
-        ? 'Wrap'
-        : wrap === 'unwrap'
-          ? 'Unwrap'
-          : loading
-            ? 'Fetching route…'
-            : trade || lifi
-              ? 'Review swap'
-              : typed
-                ? 'No route'
-                : 'Enter an amount'
+    : isConnected && walletChainId != null && walletChainId !== chainId
+      ? `Switch to ${network.name}`
+      : network.swapBackend === 'none' && !wrap
+        ? `Swaps not wired on ${network.name}`
+        : wrap === 'wrap'
+          ? 'Wrap'
+          : wrap === 'unwrap'
+            ? 'Unwrap'
+            : loading
+              ? 'Fetching route…'
+              : trade || lifi
+                ? 'Review swap'
+                : typed
+                  ? 'No route'
+                  : 'Enter an amount'
 
-  const canSwap = network.swapBackend !== 'none' && (wrap || trade || lifi)
-  const disabled = !isConnected || isPending || (!wrap && (!canSwap || loading))
+  const canSwap = Boolean(wrap || (network.swapBackend !== 'none' && (trade || lifi)))
+  const wrongNetwork = Boolean(isConnected && walletChainId != null && walletChainId !== chainId)
+  const disabled = !isConnected || isPending || wrongNetwork || (!wrap && (!canSwap || loading))
 
   return (
     <section className="card-kraft swap-card">
@@ -412,7 +432,8 @@ export function SwapCard({
             {isPending ? 'Check wallet…' : actionLabel}
           </button>
           {pulseError && chainId === 369 && !wrap ? <p className="status">{pulseError}</p> : null}
-          <TxStatus hash={txHash} message={status} error={error} />
+          {lifiError && network.swapBackend === 'lifi' && !wrap ? <p className="status">{lifiError}</p> : null}
+          <TxStatus hash={txHash} chainId={chainId} message={status} error={error} />
           {txHash ? (
             <p>
               <a href={explorerTxUrl(chainId, txHash)} target="_blank" rel="noopener noreferrer">

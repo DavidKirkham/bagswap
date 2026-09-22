@@ -308,7 +308,7 @@ export function LimitForm({
       <button type="button" className="swap-go" disabled={!isConnected || isPending || !amountIn || !minOut} onClick={() => void place()}>
         {!isConnected ? 'Connect wallet' : isPending ? 'Check wallet…' : nativeIn ? 'Place PLS limit order' : 'Sign & submit limit order'}
       </button>
-      <TxStatus hash={txHash} message={status} error={error} />
+      <TxStatus hash={txHash} chainId={369} message={status} error={error} />
       {txHash ? (
         <p className="tiny">
           <a href={pulseTxUrl(txHash)} target="_blank" rel="noopener noreferrer">

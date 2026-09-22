@@ -23,7 +23,7 @@ export async function probeTokenRisk(
   try {
     const code = await client.getCode({ address: token.address as `0x${string}` })
     if (!code || code === '0x') {
-      return { warning: 'This address has no contract code on PulseChain. Do not swap it.' }
+      return { warning: `This address has no contract code on chain ${token.chainId}. Do not swap it.` }
     }
   } catch {
     return { warning: 'Could not verify this contract on the current RPC.' }

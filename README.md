@@ -6,26 +6,28 @@ BagSwap is a **browser-first, multi-chain DEX interface** (web + Electron) with 
 
 ## What this is
 
-- **106 EVM networks** in `src/config/networks.json` (searchable chain switcher, favorites, `wallet_addEthereumChain`)
+- **106 EVM networks** in `src/config/networks.json` (searchable chain switcher, favorites, `wallet_addEthereumChain` with RPC / explorer / native currency). Full table: [CHAINS.md](./CHAINS.md).
 - **PulseChain 369**: PulseX V2 AMM swaps (verified router/factory/init hash) + **Switch limit orders**
 - **65 chains**: same-chain swaps via the public [LI.FI](https://li.quest) quote API (`swapBackend: "lifi"`). No fake router addresses.
 - **40 chains**: network switch / add-to-wallet / token browse only until a verified backend exists (`swapBackend: "none"`)
 - Injected EIP-1193 wallets + WalletConnect in any modern browser
 - BagSwap interface fee: **30 bps (0.30%)** to `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` on production market swaps
+- Wrong-network banner; switching chains resets the pair; quotes never mix across chains
 
 Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
 ## Routing
 
-| Chain class | How swaps work | Limits |
-| --- | --- | --- |
-| PulseChain `369` | PulseX V2 via `@uniswap/v2-sdk` (`bestTradeExactIn` / `ExactOut`, ≤3 hops) | Switch EIP-712 + SwitchPLSFlow |
-| LI.FI-supported EVMs | `GET https://li.quest/v1/quote` then the returned `transactionRequest` | UI shows unsupported |
-| Other registry EVMs | No swap call — “no verified backend” | Unsupported |
+| Chain class | Count | How swaps work | Limits | Fee |
+| --- | --- | --- | --- | --- |
+| PulseChain `369` | 1 | PulseX V2 via `@uniswap/v2-sdk` (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
+| LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
+| Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
+| Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |
 
-Quotes never mix across chains. Switching networks resets the pair to that chain’s native token.
+Quotes never mix across chains. Switching networks resets the pair to that chain’s native token vs a known quote token (USDC/USDT/PLSX) when listed, otherwise wrapped native.
 
-Registry maintenance: `src/config/networks.json` generated from [viem/chains](https://viem.sh) + [LI.FI `/v1/chains`](https://li.quest/v1/chains), curated for usage (no testnets). Re-generate when adding a chain; **do not invent routers**.
+Registry maintenance: `src/config/networks.json` generated from [viem/chains](https://viem.sh) + [LI.FI `/v1/chains`](https://li.quest/v1/chains), curated for usage (no testnets). Re-generate with `npm run networks:enrich`. **Do not invent routers.** Unverified chains stay `swapBackend: "none"`.
 
 ## Protocol fee
 
@@ -37,15 +39,17 @@ VITE_FEE_BPS=30
 ```
 
 - Address is EIP-55 checksummed (`viem.getAddress`).
-- **Market swaps:** 30 bps of **input** is transferred to the recipient (`token.transfer` or native send), then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
+- **Market swaps (PulseX + LI.FI):** 30 bps of **input** is transferred to the recipient (`token.transfer` or native send), then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
+- The two steps are sequential, not a custom router. They are **not atomic** unless the wallet batches them (EIP-5792). If the fee transfer succeeds and the swap is rejected, the fee has already been sent.
 - The UI **cannot** change the recipient. Missing/invalid env **fails closed** (fee off) instead of sending to a random address.
 - **Limit orders:** fills are performed by Switch operators, not BagSwap’s PulseX/LI.FI path. BagSwap sets Switch `partnerAddress` to the same recipient when the fee is enabled (Switch partner share of *Switch’s* fee). There is no extra 30 bps input skim on limit place, because an unfilled order would still have paid.
+- **Not taken yet:** wrap/unwrap; chains with `swapBackend: "none"`; limit-order fills themselves.
 
 Local `.env.example` leaves `VITE_FEE_RECIPIENT` empty so `npm run dev` does not take production fees unless you opt in.
 
 ## Limit orders (PulseChain — required)
 
-Protocol: **Switch Limit Orders** on PulseChain.
+Protocol: **Switch Limit Orders** on PulseChain. Other chains show a clear unsupported state.
 
 - Live config: `GET https://quote.switch.win/limit-orders/config?network=pulsechain` (current V3 LO `0x2afBf0aB8d958a0227742F7a8BdA00c96372E4D7`, PLSFlow `0x0362177FF2ad25a33a879c881a5055575C63a4cE` as of 2026-09-22 — **always prefer the live payload**).
 - ERC-20: approve SwitchLimitOrder → EIP-712 sign (`chainId` 369) → `POST /limit-orders`. Tokens stay in the wallet until a Switch operator fills.
@@ -92,9 +96,11 @@ WalletConnect project id is baked in `.env.production`: `f726a097917412158d509d6
 
 Optional:
 
-- `VITE_LIFI_API_KEY` — higher LI.FI rate limits (never commit)
+- `VITE_LIFI_API_KEY` — higher LI.FI rate limits (never commit; quotes work without a key). If the key is missing, BagSwap still quotes the public `https://li.quest/v1` endpoint and shows aggregator errors instead of breaking.
+- `VITE_LIFI_API_URL` — override aggregator base URL
 - `VITE_PULSECHAIN_RPC` / settings RPC override (PulseChain)
 - `VITE_TOKEN_LIST_URL` — extra Uniswap-format list (PulseChain)
+- `npm run networks:enrich` — refresh LI.FI backends, RPCs, token lists (does not invent routers)
 
 Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://`. Electron `openExternal` allowlist: `https`, `wc`, `bagswap`.
 
@@ -103,6 +109,7 @@ Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://
 - Slippage + deadline always; high impact needs typed `CONFIRM`
 - Exact allowances by default
 - Simulate/eth_call before send when possible
+- Wrong-network prompt; wallet must match the selected chain before a swap is sent
 - CSP on the SPA; no `eval`; no seed-phrase prompts
 - See [SECURITY.md](./SECURITY.md) and `npm audit` residual findings (many are Electron/WalletConnect transitive)
 

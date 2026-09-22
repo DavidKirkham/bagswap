@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MarketPanel } from '@/components/MarketPanel'
 import { SwapCard } from '@/components/SwapCard'
 import { defaultPair } from '@/config/tokens'
@@ -8,6 +8,7 @@ import { useSwapTrade } from '@/hooks/useSwapTrade'
 import { useTokenList } from '@/hooks/useTokenList'
 import { listedToToken } from '@/config/tokens'
 import { wrapKind } from '@/lib/swap'
+import type { LiFiQuote } from '@/lib/lifi'
 
 export function SwapPage() {
   const { chainId, network } = useActiveChainId()
@@ -18,6 +19,15 @@ export function SwapPage() {
   const [output, setOutput] = useState(starter.output)
   const [typed, setTyped] = useState('1')
   const [field, setField] = useState<'INPUT' | 'OUTPUT'>('INPUT')
+  const [agg, setAgg] = useState<{ lifi: LiFiQuote | null; loading: boolean; error: string | null }>({
+    lifi: null,
+    loading: false,
+    error: null
+  })
+  const onQuote = useCallback(
+    (state: { lifi: LiFiQuote | null; loading: boolean; error: string | null }) => setAgg(state),
+    []
+  )
 
   useEffect(() => {
     const next = defaultPair(network)
@@ -25,15 +35,18 @@ export function SwapPage() {
     setOutput(next.output)
     setTyped('1')
     setField('INPUT')
+    setAgg({ lifi: null, loading: false, error: null })
   }, [network])
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
+  const wrap = wrapKind(inputCurrency, outputCurrency)
   const { trade, loading, error } = useSwapTrade(
     chainId === 369 ? inputCurrency : undefined,
     chainId === 369 ? outputCurrency : undefined,
     chainId === 369 ? typed : undefined,
-    field
+    field,
+    369
   )
 
   return (
@@ -49,16 +62,18 @@ export function SwapPage() {
         onOutput={setOutput}
         onTyped={setTyped}
         onField={setField}
+        onQuote={onQuote}
       />
       <MarketPanel
         chainId={chainId}
         input={input}
         output={output}
         trade={trade}
-        loading={loading}
-        error={error}
+        lifi={agg.lifi}
+        loading={loading || agg.loading}
+        error={error || agg.error}
         slippageBips={slippageBips}
-        wrap={wrapKind(inputCurrency, outputCurrency)}
+        wrap={network.wrappedNative ? wrap : null}
       />
     </div>
   )

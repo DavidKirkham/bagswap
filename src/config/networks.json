@@ -7,7 +7,9 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://ethereum.reth.rs/rpc"
+      "https://ethereum.reth.rs/rpc",
+      "https://ethereum-rpc.publicnode.com",
+      "https://eth.drpc.org"
     ],
     "explorerUrl": "https://etherscan.io",
     "explorerName": "Etherscan",
@@ -16,7 +18,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "ethereum"
   },
   {
     "id": 10,
@@ -26,7 +35,10 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://mainnet.optimism.io"
+      "https://mainnet.optimism.io",
+      "https://mainnet.optimism.io/",
+      "https://optimism-rpc.publicnode.com",
+      "https://optimism.drpc.org"
     ],
     "explorerUrl": "https://optimistic.etherscan.io",
     "explorerName": "Optimism Explorer",
@@ -35,7 +47,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "optimism"
   },
   {
     "id": 25,
@@ -45,16 +64,24 @@
     "nativeName": "Cronos",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://evm.cronos.org"
+      "https://evm.cronos.org",
+      "https://cronos.drpc.org"
     ],
     "explorerUrl": "https://explorer.cronos.org",
     "explorerName": "Cronos Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x5C7F8A570d578eD84E63fDfa7b1EE72DeAE1Ce23",
     "tokenListUrl": "https://raw.githubusercontent.com/cronaswap/default-token-list/refs/heads/main/assets/tokens/cronos.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xc21223249CA28397B4B6541dfFaEcC539BfF0c59",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "cronos"
   },
   {
     "id": 56,
@@ -64,16 +91,26 @@
     "nativeName": "BNB",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://56.rpc.thirdweb.com"
+      "https://56.rpc.thirdweb.com",
+      "https://bsc-dataseed.binance.org",
+      "https://bsc-dataseed.bnbchain.org",
+      "https://bsc-rpc.publicnode.com"
     ],
     "explorerUrl": "https://bscscan.com",
     "explorerName": "BscScan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": "0xBB4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+    "wrappedNative": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
     "tokenListUrl": "https://tokens.pancakeswap.finance/pancakeswap-extended.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x55d398326f99059fF775485246999027B3197955",
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "decimals": 18
+    },
+    "dexScreenerSlug": "bsc"
   },
   {
     "id": 100,
@@ -83,16 +120,25 @@
     "nativeName": "xDAI",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.gnosischain.com"
+      "https://rpc.gnosischain.com",
+      "https://gnosis-rpc.publicnode.com",
+      "https://gnosis.drpc.org"
     ],
     "explorerUrl": "https://gnosisscan.io",
     "explorerName": "Gnosisscan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
     "wrappedNative": "0xe91D153E0b41518A2Ce8Dd3D7944Fa863463a97d",
-    "tokenListUrl": "https://tokens.honeyswap.org/",
+    "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xDDAfbb505ad214D7b80b1f830fcCc89B60fb7A83",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "gnosis"
   },
   {
     "id": 122,
@@ -102,7 +148,8 @@
     "nativeName": "Fuse",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.fuse.io"
+      "https://rpc.fuse.io",
+      "https://fuse.drpc.org"
     ],
     "explorerUrl": "https://explorer.fuse.io",
     "explorerName": "Fuse Explorer",
@@ -111,7 +158,8 @@
     "tokenListUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/fuse.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "dexScreenerSlug": "fuse"
   },
   {
     "id": 130,
@@ -121,7 +169,8 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://mainnet.unichain.org/"
+      "https://mainnet.unichain.org/",
+      "https://mainnet.unichain.org"
     ],
     "explorerUrl": "https://uniscan.xyz",
     "explorerName": "Uniscan",
@@ -130,7 +179,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "unichain"
   },
   {
     "id": 137,
@@ -140,7 +196,8 @@
     "nativeName": "POL",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://polygon.drpc.org"
+      "https://polygon.drpc.org",
+      "https://polygon-bor-rpc.publicnode.com"
     ],
     "explorerUrl": "https://polygonscan.com",
     "explorerName": "PolygonScan",
@@ -149,7 +206,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "polygon"
   },
   {
     "id": 146,
@@ -159,7 +223,8 @@
     "nativeName": "Sonic",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.soniclabs.com"
+      "https://rpc.soniclabs.com",
+      "https://sonic.drpc.org"
     ],
     "explorerUrl": "https://sonicscan.org",
     "explorerName": "Sonic Explorer",
@@ -168,7 +233,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x29219dd400f2Bf60E5a23d13Be72B486D4038894",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "sonic"
   },
   {
     "id": 204,
@@ -178,7 +250,8 @@
     "nativeName": "BNB",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://opbnb-mainnet-rpc.bnbchain.org"
+      "https://opbnb-mainnet-rpc.bnbchain.org",
+      "https://1rpc.io/opbnb"
     ],
     "explorerUrl": "https://opbnb.bscscan.com",
     "explorerName": "opBNB (BSCScan)",
@@ -187,7 +260,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x9e5AAC1Ba1a2e6aEd6b32689DFcF62A509Ca96f3",
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "decimals": 18
+    },
+    "dexScreenerSlug": "opbnb"
   },
   {
     "id": 250,
@@ -206,7 +286,14 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x04068Da6c83FCFd5cDee785B2f1655597DF4Ca8b",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "fantom"
   },
   {
     "id": 252,
@@ -216,16 +303,18 @@
     "nativeName": "Frax",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.frax.com"
+      "https://rpc.frax.com",
+      "https://fraxtal.gateway.tenderly.co"
     ],
     "explorerUrl": "https://fraxscan.com",
     "explorerName": "fraxscan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": null,
+    "wrappedNative": "0xFc00000000000000000000000000000000000001",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "dexScreenerSlug": "fraxtal"
   },
   {
     "id": 324,
@@ -244,7 +333,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x1d17CBcF0D6D143135aE902365D2E5e2A16538D4",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "zksync"
   },
   {
     "id": 369,
@@ -265,7 +361,14 @@
     "tokenListUrl": "https://raw.githubusercontent.com/piteasio/app-tokens/main/piteas-tokenlist.json",
     "swapBackend": "pulsex-v2",
     "limitOrders": "switch",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x95B303987A60C71504D99Aa1b13B4DA07b0790ab",
+      "symbol": "PLSX",
+      "name": "PulseX",
+      "decimals": 18
+    },
+    "dexScreenerSlug": "pulsechain"
   },
   {
     "id": 480,
@@ -275,7 +378,8 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://worldchain-mainnet.g.alchemy.com/public"
+      "https://worldchain-mainnet.g.alchemy.com/public",
+      "https://worldchain-mainnet.gateway.tenderly.co"
     ],
     "explorerUrl": "https://worldscan.org",
     "explorerName": "Worldscan",
@@ -284,7 +388,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
+      "symbol": "USDC.e",
+      "name": "Bridged USDC",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "worldchain"
   },
   {
     "id": 1088,
@@ -296,7 +407,8 @@
     "rpcUrls": [
       "https://metis.rpc.hypersync.xyz",
       "https://metis-pokt.nodies.app",
-      "https://api.blockeden.xyz/metis/67nCBdZQSH9z3YqDDjdm"
+      "https://api.blockeden.xyz/metis/67nCBdZQSH9z3YqDDjdm",
+      "https://metis-public.nodies.app"
     ],
     "explorerUrl": "https://explorer.metis.io",
     "explorerName": "Metis Explorer",
@@ -305,7 +417,14 @@
     "tokenListUrl": "https://raw.githubusercontent.com/digitalnativeinc/default-token-list/dnf/tokens/metis.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xEA32A96608495e54156Ae48931A7c20f0dcc1a21",
+      "symbol": "m.USDC",
+      "name": "USDC",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "metis"
   },
   {
     "id": 1101,
@@ -320,11 +439,18 @@
     "explorerUrl": "https://zkevm.polygonscan.com",
     "explorerName": "PolygonScan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": "0x4F9A0e7BD2d606182D97C0F6A8E7C74B3bd9C0e0",
+    "wrappedNative": "0x4f9A0e7BD2d606182D97c0F6a8E7C74b3Bd9c0e0",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xA8cE8aEE82C5704230c5E9d8E2a1c839a748CAFc",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "polygonzkevm"
   },
   {
     "id": 1329,
@@ -334,16 +460,18 @@
     "nativeName": "Sei",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://evm-rpc.sei-apis.com/"
+      "https://evm-rpc.sei-apis.com/",
+      "https://evm-rpc.sei-apis.com"
     ],
     "explorerUrl": "https://seiscan.io",
     "explorerName": "Seiscan",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0xE30feDd158A2e3b13e9badaeABaFc5516e95e8C7",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "dexScreenerSlug": "sei"
   },
   {
     "id": 5000,
@@ -353,16 +481,26 @@
     "nativeName": "MNT",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.mantle.xyz"
+      "https://rpc.mantle.xyz",
+      "https://mantle-rpc.publicnode.com",
+      "https://mantle.drpc.org",
+      "https://mantle.public-rpc.com"
     ],
     "explorerUrl": "https://mantlescan.xyz",
     "explorerName": "Mantle Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": "0x78c1b0C915c4FAA5FffA6CAbf0219DA63d7f4cB8",
+    "wrappedNative": "0x78c1b0C915c4FAA5FffA6CAbf0219DA63d7f4cb8",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x09Bc4E0D864854c6aFB6eB9A9cdF58aC190D0dF9",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "mantle"
   },
   {
     "id": 8453,
@@ -372,7 +510,9 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://mainnet.base.org"
+      "https://mainnet.base.org",
+      "https://base-rpc.publicnode.com",
+      "https://base.drpc.org"
     ],
     "explorerUrl": "https://basescan.org",
     "explorerName": "Basescan",
@@ -381,7 +521,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "base"
   },
   {
     "id": 34443,
@@ -391,7 +538,8 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://mainnet.mode.network"
+      "https://mainnet.mode.network",
+      "https://mode.drpc.org"
     ],
     "explorerUrl": "https://modescan.io",
     "explorerName": "Modescan",
@@ -400,7 +548,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xd988097fb8612cc24eEC14542Bc03424c4590Ef9",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "mode"
   },
   {
     "id": 42161,
@@ -410,7 +565,9 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://arb1.arbitrum.io/rpc"
+      "https://arb1.arbitrum.io/rpc",
+      "https://arbitrum-one-rpc.publicnode.com",
+      "https://arbitrum.drpc.org"
     ],
     "explorerUrl": "https://arbiscan.io",
     "explorerName": "Arbiscan",
@@ -419,7 +576,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "arbitrum"
   },
   {
     "id": 42170,
@@ -429,16 +593,18 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://nova.arbitrum.io/rpc"
+      "https://nova.arbitrum.io/rpc",
+      "https://arbitrum-nova-rpc.publicnode.com"
     ],
     "explorerUrl": "https://nova.arbiscan.io",
     "explorerName": "Arbiscan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": null,
+    "wrappedNative": "0x722E8BdD2ce80A4422E880164f2079488e115365",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "dexScreenerSlug": "arbitrumnova"
   },
   {
     "id": 42220,
@@ -448,16 +614,24 @@
     "nativeName": "CELO",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://forno.celo.org"
+      "https://forno.celo.org",
+      "https://celo.drpc.org"
     ],
     "explorerUrl": "https://celoscan.io",
     "explorerName": "Celo Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
     "wrappedNative": "0x471EcE3750Da237f93B8E339c536989b8978a438",
-    "tokenListUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/celo.json",
+    "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x765DE816845861e75A25fCA122bb6898B8B1282a",
+      "symbol": "cUSD",
+      "name": "Celo Dollar",
+      "decimals": 18
+    },
+    "dexScreenerSlug": "celo"
   },
   {
     "id": 43114,
@@ -467,7 +641,9 @@
     "nativeName": "Avalanche",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://api.avax.network/ext/bc/C/rpc"
+      "https://api.avax.network/ext/bc/C/rpc",
+      "https://avalanche-c-chain-rpc.publicnode.com",
+      "https://avalanche.drpc.org"
     ],
     "explorerUrl": "https://snowtrace.io",
     "explorerName": "SnowTrace",
@@ -476,7 +652,14 @@
     "tokenListUrl": "https://tokens.uniswap.org",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0xB97EF9Ef8734c71904D8002F8b6bc66DD9c48A3E",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "avalanche"
   },
   {
     "id": 59144,
@@ -495,7 +678,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x176211869cA2b568f2A7D4EE941E073a821EE1ff",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "linea"
   },
   {
     "id": 80094,
@@ -510,11 +700,18 @@
     "explorerUrl": "https://berascan.com",
     "explorerName": "Berascan",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x6969696969696969696969696969696969696969",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x549943e04f40284185054145c6E4e9568C1D3241",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "berachain"
   },
   {
     "id": 81457,
@@ -524,7 +721,9 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.blast.io"
+      "https://rpc.blast.io",
+      "https://blast-rpc.publicnode.com",
+      "https://blast.drpc.org"
     ],
     "explorerUrl": "https://blastscan.io",
     "explorerName": "Blastscan",
@@ -533,7 +732,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x4300000000000000000000000000000000000003",
+      "symbol": "USDB",
+      "name": "USDB",
+      "decimals": 18
+    },
+    "dexScreenerSlug": "blast"
   },
   {
     "id": 534352,
@@ -543,7 +749,9 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.scroll.io"
+      "https://rpc.scroll.io",
+      "https://scroll.drpc.org",
+      "https://1rpc.io/scroll"
     ],
     "explorerUrl": "https://scrollscan.com",
     "explorerName": "Scrollscan",
@@ -552,7 +760,14 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": true
+    "featured": true,
+    "quoteToken": {
+      "address": "0x06eFdbff2a14a7C8E15932D1C534a79974CEc3E7",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6
+    },
+    "dexScreenerSlug": "scroll"
   },
   {
     "id": 14,
@@ -567,11 +782,12 @@
     "explorerUrl": "https://flare-explorer.flare.network",
     "explorerName": "Flare Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x1D80c49BbBCd1C0911346656B529DF9E5c2F783d",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 19,
@@ -590,7 +806,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 30,
@@ -600,7 +817,8 @@
     "nativeName": "Rootstock Bitcoin",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://public-node.rsk.co"
+      "https://public-node.rsk.co",
+      "https://mycrypto.rsk.co"
     ],
     "explorerUrl": "https://explorer.rsk.co",
     "explorerName": "RSK Explorer",
@@ -609,7 +827,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 40,
@@ -628,7 +847,8 @@
     "tokenListUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/telos.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 50,
@@ -647,7 +867,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 57,
@@ -666,7 +887,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 61,
@@ -685,7 +907,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 66,
@@ -704,7 +927,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 88,
@@ -723,7 +947,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 106,
@@ -742,7 +967,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 108,
@@ -761,7 +987,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 109,
@@ -780,7 +1007,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 143,
@@ -791,7 +1019,9 @@
     "nativeDecimals": 18,
     "rpcUrls": [
       "https://rpc.monad.xyz",
-      "https://rpc1.monad.xyz"
+      "https://rpc1.monad.xyz",
+      "https://rpc2.monad.xyz",
+      "https://rpc3.monad.xyz"
     ],
     "explorerUrl": "https://monadscan.com",
     "explorerName": "Monadscan",
@@ -800,7 +1030,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 148,
@@ -819,7 +1050,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 168,
@@ -838,7 +1070,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 169,
@@ -853,11 +1086,12 @@
     "explorerUrl": "https://pacific-explorer.manta.network",
     "explorerName": "Manta Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x0dc808adCe2099A9F62aA97D9862095e1Da0C8F8",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "manta"
   },
   {
     "id": 196,
@@ -867,7 +1101,8 @@
     "nativeName": "OKB",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://xlayerrpc.okx.com"
+      "https://xlayerrpc.okx.com",
+      "https://rpc.xlayer.tech/"
     ],
     "explorerUrl": "https://www.oklink.com/xlayer",
     "explorerName": "OKLink",
@@ -876,7 +1111,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "xlayer"
   },
   {
     "id": 199,
@@ -895,7 +1131,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 232,
@@ -905,7 +1142,8 @@
     "nativeName": "GHO",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.lens.xyz"
+      "https://rpc.lens.xyz",
+      "https://api.lens.matterhosted.dev"
     ],
     "explorerUrl": "https://explorer.lens.xyz",
     "explorerName": "Lens Block Explorer",
@@ -914,7 +1152,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 255,
@@ -933,7 +1172,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 288,
@@ -948,11 +1188,12 @@
     "explorerUrl": "https://bobascan.com",
     "explorerName": "BOBAScan",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": null,
+    "wrappedNative": "0xDeadDeAddeAddEAddeadDEaDDEAdDeaDDeAD0000",
     "tokenListUrl": "https://raw.githubusercontent.com/OolongSwap/boba-community-token-list/main/build/boba.tokenlist.json",
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "boba"
   },
   {
     "id": 314,
@@ -971,7 +1212,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 321,
@@ -990,7 +1232,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 388,
@@ -1009,7 +1252,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 397,
@@ -1028,7 +1272,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 570,
@@ -1047,7 +1292,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 592,
@@ -1066,7 +1312,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 690,
@@ -1081,11 +1328,12 @@
     "explorerUrl": "https://explorer.redstone.xyz",
     "explorerName": "Blockscout",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 747,
@@ -1104,7 +1352,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 988,
@@ -1123,7 +1372,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 999,
@@ -1133,7 +1383,10 @@
     "nativeName": "HYPE",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.hyperliquid.xyz/evm"
+      "https://rpc.hyperliquid.xyz/evm",
+      "https://rpc.hyperlend.finance",
+      "https://hyperliquid-json-rpc.stakely.io",
+      "https://hyperliquid.drpc.org"
     ],
     "explorerUrl": "https://hyperevmscan.io",
     "explorerName": "HyperEVMScan",
@@ -1142,7 +1395,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1135,
@@ -1152,16 +1406,18 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.api.lisk.com"
+      "https://rpc.api.lisk.com",
+      "https://lisk.drpc.org"
     ],
     "explorerUrl": "https://blockscout.lisk.com",
     "explorerName": "Blockscout",
     "multicall3": "0xA9d71E1dd7ca26F26e656E66d6AA81ed7f745bf0",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1284,
@@ -1176,11 +1432,12 @@
     "explorerUrl": "https://moonscan.io",
     "explorerName": "Moonscan",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0xAcc15dC74880C9944775448304B263D191c6077F",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "moonbeam"
   },
   {
     "id": 1285,
@@ -1195,11 +1452,12 @@
     "explorerUrl": "https://moonriver.moonscan.io",
     "explorerName": "Moonscan",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x98878b06941be7228fF327f3eDE41A8aC63c8f0B",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "moonriver"
   },
   {
     "id": 1337,
@@ -1209,7 +1467,8 @@
     "nativeName": "USDC",
     "nativeDecimals": 6,
     "rpcUrls": [
-      "https://li.quest/v1/rpc/1337"
+      "https://li.quest/v1/rpc/1337",
+      "http://127.0.0.1:8545"
     ],
     "explorerUrl": "https://app.hyperliquid.xyz/explorer",
     "explorerName": "Explorer",
@@ -1218,7 +1477,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1480,
@@ -1228,7 +1488,8 @@
     "nativeName": "Vana",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.vana.org/"
+      "https://rpc.vana.org/",
+      "https://rpc.vana.org"
     ],
     "explorerUrl": "https://vanascan.io",
     "explorerName": "Vana Block Explorer",
@@ -1237,7 +1498,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1625,
@@ -1247,7 +1509,8 @@
     "nativeName": "G",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.gravity.xyz"
+      "https://rpc.gravity.xyz",
+      "https://rpc.gravity.xyz/"
     ],
     "explorerUrl": "https://explorer.gravity.xyz",
     "explorerName": "Gravity Explorer",
@@ -1256,7 +1519,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1672,
@@ -1275,7 +1539,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1776,
@@ -1294,7 +1559,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1868,
@@ -1304,16 +1570,18 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.soneium.org"
+      "https://rpc.soneium.org",
+      "https://rpc.soneium.org/"
     ],
     "explorerUrl": "https://soneium.blockscout.com",
     "explorerName": "Blockscout",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "soneium"
   },
   {
     "id": 2020,
@@ -1332,7 +1600,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 2222,
@@ -1351,7 +1620,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "kava"
   },
   {
     "id": 2741,
@@ -1370,7 +1640,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 2818,
@@ -1380,7 +1651,8 @@
     "nativeName": "Ether",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.morphl2.io"
+      "https://rpc.morphl2.io",
+      "https://rpc.morph.network"
     ],
     "explorerUrl": "https://explorer.morphl2.io",
     "explorerName": "Morph Explorer",
@@ -1389,7 +1661,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 4200,
@@ -1408,7 +1681,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 4217,
@@ -1427,7 +1701,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 4326,
@@ -1442,11 +1717,12 @@
     "explorerUrl": "https://mega.etherscan.io",
     "explorerName": "Etherscan",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 4663,
@@ -1457,7 +1733,8 @@
     "nativeDecimals": 18,
     "rpcUrls": [
       "https://rpc.mainnet.chain.robinhood.com",
-      "https://rpc.ordofi.network"
+      "https://rpc.ordofi.network",
+      "https://rpc.mainnet.chain.robinhood.com/"
     ],
     "explorerUrl": "https://robinhoodchain.blockscout.com",
     "explorerName": "Blockscout",
@@ -1466,7 +1743,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 5031,
@@ -1476,7 +1754,9 @@
     "nativeName": "Somnia",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://api.infra.mainnet.somnia.network"
+      "https://api.infra.mainnet.somnia.network",
+      "https://api.infra.mainnet.somnia.network/",
+      "https://somnia-rpc.publicnode.com"
     ],
     "explorerUrl": "https://explorer.somnia.network",
     "explorerName": "Somnia Explorer",
@@ -1485,7 +1765,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 5042,
@@ -1497,7 +1778,8 @@
     "rpcUrls": [
       "https://rpc.mainnet.arc.io",
       "https://rpc.blockdaemon.mainnet.arc.io",
-      "https://rpc.drpc.mainnet.arc.io"
+      "https://rpc.drpc.mainnet.arc.io",
+      "https://rpc.quicknode.mainnet.arc.io"
     ],
     "explorerUrl": "https://explorer.arc.io",
     "explorerName": "Arc Explorer",
@@ -1506,7 +1788,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 7700,
@@ -1525,7 +1808,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 8217,
@@ -1535,7 +1819,8 @@
     "nativeName": "Kaia",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://public-en.node.kaia.io"
+      "https://public-en.node.kaia.io",
+      "https://klaytn.drpc.org"
     ],
     "explorerUrl": "https://kaiascan.io",
     "explorerName": "KaiaScan",
@@ -1544,7 +1829,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 9001,
@@ -1563,7 +1849,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 9745,
@@ -1582,7 +1869,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 13371,
@@ -1592,7 +1880,9 @@
     "nativeName": "Immutable Coin",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.immutable.com"
+      "https://rpc.immutable.com",
+      "https://rpc.immutable.com/",
+      "https://immutable-zkevm.drpc.org"
     ],
     "explorerUrl": "https://explorer.immutable.com",
     "explorerName": "Immutable Explorer",
@@ -1601,7 +1891,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 16661,
@@ -1611,7 +1902,8 @@
     "nativeName": "0G",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://evmrpc.0g.ai"
+      "https://evmrpc.0g.ai",
+      "https://evmrpc.0g.ai/"
     ],
     "explorerUrl": "https://chainscan.0g.ai",
     "explorerName": "0G Chainscan",
@@ -1620,7 +1912,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 33139,
@@ -1630,7 +1923,8 @@
     "nativeName": "ApeCoin",
     "nativeDecimals": 18,
     "rpcUrls": [
-      "https://rpc.apechain.com/http"
+      "https://rpc.apechain.com/http",
+      "https://rpc.apechain.com"
     ],
     "explorerUrl": "https://apescan.io",
     "explorerName": "Apescan",
@@ -1639,7 +1933,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 42793,
@@ -1658,7 +1953,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 43111,
@@ -1677,7 +1973,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 48900,
@@ -1692,11 +1989,12 @@
     "explorerUrl": "https://explorer.zircuit.com",
     "explorerName": "Zircuit Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 57073,
@@ -1712,11 +2010,12 @@
     "explorerUrl": "https://explorer.inkonchain.com",
     "explorerName": "Blockscout",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "ink"
   },
   {
     "id": 60808,
@@ -1731,11 +2030,12 @@
     "explorerUrl": "https://explorer.gobob.xyz",
     "explorerName": "BOB Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 88888,
@@ -1754,7 +2054,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 98866,
@@ -1773,7 +2074,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 167000,
@@ -1792,7 +2094,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 200901,
@@ -1811,7 +2114,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 660279,
@@ -1830,7 +2134,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 747474,
@@ -1849,7 +2154,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 810180,
@@ -1868,7 +2174,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 3586256,
@@ -1887,7 +2194,8 @@
     "tokenListUrl": null,
     "swapBackend": "lifi",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 7777777,
@@ -1902,11 +2210,12 @@
     "explorerUrl": "https://explorer.zora.energy",
     "explorerName": "Explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": "zora"
   },
   {
     "id": 21000000,
@@ -1925,7 +2234,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 666666666,
@@ -1944,7 +2254,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 888888888,
@@ -1959,11 +2270,12 @@
     "explorerUrl": "https://scan.ancient8.gg",
     "explorerName": "Ancient8 explorer",
     "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "wrappedNative": null,
+    "wrappedNative": "0x4200000000000000000000000000000000000006",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1313161554,
@@ -1982,7 +2294,8 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 1666600000,
@@ -1997,11 +2310,12 @@
     "explorerUrl": "https://explorer.harmony.one",
     "explorerName": "Harmony Explorer",
     "multicall3": "0xca11bde05977b3631167028862be2a173976ca11",
-    "wrappedNative": null,
+    "wrappedNative": "0xcF664087a5bB0237a0BAd6742852ec6c8d69A27a",
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   },
   {
     "id": 11297108109,
@@ -2020,6 +2334,7 @@
     "tokenListUrl": null,
     "swapBackend": "none",
     "limitOrders": "none",
-    "featured": false
+    "featured": false,
+    "dexScreenerSlug": null
   }
 ]

@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "BagSwap — PulseChain DEX interface and desktop app",
+  "description": "BagSwap — multi-chain DEX interface with first-class PulseChain support",
   "author": "BagSwap",
   "main": "electron/main.cjs",
   "homepage": "./",
@@ -18,6 +18,7 @@
     "desktop:build:mac": "npm run build && electron-builder --mac dmg --publish never",
     "desktop:build:linux": "npm run build && electron-builder --linux AppImage --x64 --publish never",
     "verify:pulsechain": "node scripts/verify-pulsechain.mjs",
+    "networks:enrich": "node scripts/enrich-networks.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

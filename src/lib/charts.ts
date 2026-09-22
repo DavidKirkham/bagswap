@@ -35,15 +35,15 @@ export function wrappedAddress(currency: Currency): `0x${string}` {
   return wrappedCurrency(currency).address as `0x${string}`
 }
 
-export function dexScreenerEmbed(pair: string): string {
-  return `https://dexscreener.com/pulsechain/${pair}?embed=1&theme=dark&trades=0&info=0`
+export function dexScreenerEmbed(pair: string, slug = 'pulsechain'): string {
+  return `https://dexscreener.com/${slug}/${pair}?embed=1&theme=dark&trades=0&info=0`
 }
 
 export function geckoTerminalEmbed(pair: string): string {
   return `https://www.geckoterminal.com/pulsechain/pools/${pair}?embed=1&info=0&swaps=0`
 }
 
-export async function fetchDexScreenerForToken(address: string): Promise<DexPairStats | null> {
+export async function fetchDexScreenerForToken(address: string, slug?: string | null): Promise<DexPairStats | null> {
   try {
     const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${address}`)
     if (!res.ok) return null
@@ -60,7 +60,7 @@ export async function fetchDexScreenerForToken(address: string): Promise<DexPair
         dexId?: string
       }>
     }
-    const pairs = (json.pairs ?? []).filter((pair) => pair.chainId === 'pulsechain')
+    const pairs = (json.pairs ?? []).filter((pair) => (slug ? pair.chainId === slug : true))
     const preferred =
       pairs.find((pair) => pair.dexId === 'pulsex') ||
       pairs.find((pair) => pair.dexId === 'pulsex-v2') ||

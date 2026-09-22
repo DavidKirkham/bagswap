@@ -9,8 +9,9 @@ import { listedToToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatPrice, formatRawAmount } from '@/lib/format'
 import { routeLabel, type BagTrade } from '@/lib/quotes'
 import { wrapKind } from '@/lib/swap'
-import { dexScreenerEmbed, getPulseXPairAddress, wrappedAddress } from '@/lib/charts'
-import { explorerAddressUrl, shortenAddress } from '@/lib/currency'
+import { dexScreenerEmbed, fetchDexScreenerForToken, getPulseXPairAddress, wrappedAddress } from '@/lib/charts'
+import { explorerAddressUrl as pulseAddressUrl, shortenAddress } from '@/lib/currency'
+import { explorerAddressUrl } from '@/config/networks'
 import type { LiFiQuote } from '@/lib/lifi'
 import { lifiRouteLabel } from '@/lib/lifi'
 
@@ -39,29 +40,51 @@ export function MarketPanel({
   const fee = getFeeConfig()
   const client = usePublicClient({ chainId })
   const [pair, setPair] = useState<string | null>(null)
+  const [chartSlug, setChartSlug] = useState('pulsechain')
   const slippage = `${(slippageBips / 100).toFixed(2)}%`
   const minOut = trade && trade.minimumAmountOut(new Percent(slippageBips, 10_000))
   const execPrice = trade?.executionPrice
 
   useEffect(() => {
-    if (!client || chainId !== 369 || !input || !output) {
+    if (!input || !output) {
       setPair(null)
       return
     }
-    const a = listedToToken(input)
-    const b = listedToToken(output)
+    const tokenIn = input
+    const tokenOut = output
     let cancelled = false
-    getPulseXPairAddress(client, wrappedAddress(a), wrappedAddress(b))
-      .then((address) => {
-        if (!cancelled) setPair(address)
-      })
-      .catch(() => {
+    async function load() {
+      if (chainId === 369 && client) {
+        try {
+          const a = listedToToken(tokenIn)
+          const b = listedToToken(tokenOut)
+          const address = await getPulseXPairAddress(client, wrappedAddress(a), wrappedAddress(b))
+          if (!cancelled && address) {
+            setPair(address)
+            setChartSlug('pulsechain')
+            return
+          }
+        } catch {
+          /* fall through to DexScreener */
+        }
+      }
+      const slug = network.dexScreenerSlug
+      const token = tokenOut.isNative ? tokenIn : tokenOut
+      if (!slug || token.isNative) {
         if (!cancelled) setPair(null)
-      })
+        return
+      }
+      const stats = await fetchDexScreenerForToken(token.address, slug)
+      if (!cancelled) {
+        setPair(stats?.pairAddress ?? null)
+        setChartSlug(slug)
+      }
+    }
+    void load()
     return () => {
       cancelled = true
     }
-  }, [client, chainId, input, output])
+  }, [client, chainId, input, output, network.dexScreenerSlug])
 
   return (
     <aside className="card-dark market">
@@ -116,19 +139,33 @@ export function MarketPanel({
         BagSwap fee {fee.enabled && fee.recipient ? `${feePercentLabel(fee.bps)} → ${shortenAddress(fee.recipient)}` : 'off'} · slippage {slippage}
       </p>
       {pair ? (
-        <iframe title="PulseX chart" className="chart" src={dexScreenerEmbed(pair)} loading="lazy" referrerPolicy="no-referrer" />
+        <iframe title="Market chart" className="chart" src={dexScreenerEmbed(pair, chartSlug)} loading="lazy" referrerPolicy="no-referrer" />
       ) : null}
       <div className="meta">
         <h3>Contracts</h3>
         {chainId === 369 ? (
           <p>
             PulseX V2 router{' '}
-            <a href={explorerAddressUrl(PULSEX_V2.router)} target="_blank" rel="noopener noreferrer">
+            <a href={pulseAddressUrl(PULSEX_V2.router)} target="_blank" rel="noopener noreferrer">
               {shortenAddress(PULSEX_V2.router)}
             </a>
           </p>
+        ) : network.swapBackend === 'lifi' ? (
+          <p>
+            Same-chain swaps via LI.FI. Routers are returned per quote — BagSwap does not hardcode unverified routers.
+            {network.wrappedNative ? (
+              <>
+                {' '}
+                Wrapped native{' '}
+                <a href={explorerAddressUrl(chainId, network.wrappedNative)} target="_blank" rel="noopener noreferrer">
+                  {shortenAddress(network.wrappedNative)}
+                </a>
+                .
+              </>
+            ) : null}
+          </p>
         ) : (
-          <p>Aggregator quotes via LI.FI. Routers are returned per-quote — BagSwap does not hardcode unverified routers.</p>
+          <p>No verified swap backend on {network.name} yet. You can still add the chain to your wallet.</p>
         )}
       </div>
       <style>{`
