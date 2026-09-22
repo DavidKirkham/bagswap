@@ -80,7 +80,7 @@ export function LandingPage() {
         <h1>Swap in any browser. One hundred EVM networks. PulseChain at the core.</h1>
         <p className="lede">
           BagSwap is an independent espresso-and-kraft DEX interface: market swaps, PulseChain limit orders, WalletConnect
-          plus injected wallets, and an honest security posture. It is not affiliated with Uniswap Labs or PulseX.
+          plus injected wallets, and an honest security posture. It is not affiliated with PulseX.
         </p>
         <div className="hero-actions">
           <Link className="cta big" to="/swap">

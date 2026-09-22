@@ -1,9 +1,6 @@
 /**
- * Trade discovery adapted from Uniswap Interface v2.6.5 hooks/Trades.ts
- * and constants BASES_TO_CHECK_TRADES_AGAINST.
- *
- * Changes: PulseX V2 factory + init code hash; pairs resolved via factory.getPair
- * then constructed with @uniswap/v2-sdk for bestTradeExactIn / ExactOut.
+ * Constant-product trade discovery for PulseX V2.
+ * Pairs are resolved via factory.getPair, then ranked with bestTradeExactIn / ExactOut.
  */
 import { Currency, CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
 import { Pair, Trade } from '@uniswap/v2-sdk'

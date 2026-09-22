@@ -24,7 +24,7 @@ Out of scope (you still have to protect yourself):
 
 ## Transaction safety
 
-- Swaps always pass slippage and a deadline into the PulseX V2 router (Uniswap V2-style).
+- Swaps always pass slippage and a deadline into the PulseX V2 constant-product router.
 - Price impact ≥ ~5% warns; ≥ ~15% requires typing `CONFIRM`. Expert mode is **off by default** and does not skip that typed confirm.
 - Where the RPC allows it, BagSwap `eth_call` / `simulateContract` dry-runs fee transfers, approvals, and swaps, and surfaces revert reasons.
 - ERC-20 allowances default to the **exact** swap amount. Unlimited `MaxUint256` is an explicit settings opt-in with a warning.
@@ -79,3 +79,5 @@ Limit fills are executed by Switch operators, not BagSwap’s swap path. BagSwap
 ## Reporting
 
 Open a GitHub issue on [DavidKirkham/bagswap](https://github.com/DavidKirkham/bagswap) with “security” in the title. Do not attach private keys.
+
+BagSwap includes third-party open-source libraries under their own licenses (see [NOTICE](./NOTICE) and `LICENSE`). That is license attribution only — the product UI does not use third-party brand names or marks.

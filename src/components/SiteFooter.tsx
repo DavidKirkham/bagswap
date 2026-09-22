@@ -4,7 +4,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer className={`site-foot ${compact ? 'compact' : ''}`}>
       <p>
-        BagSwap is unaudited independent software — not affiliated with Uniswap Labs, PulseX, PulseChain, LI.FI, or
+        BagSwap is unaudited independent software — not affiliated with PulseX, PulseChain, LI.FI, or
         Switch. Nothing is unhackable. Review every wallet prompt. Use at your own risk.
       </p>
       <p>

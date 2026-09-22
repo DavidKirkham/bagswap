@@ -122,15 +122,15 @@ const DEXSCREENER = {
 }
 
 const TOKEN_LISTS = {
-  1: 'https://tokens.uniswap.org',
-  10: 'https://tokens.uniswap.org',
+  1: 'https://tokens.coingecko.com/ethereum/all.json',
+  10: 'https://tokens.coingecko.com/optimistic-ethereum/all.json',
   56: 'https://tokens.pancakeswap.finance/pancakeswap-extended.json',
-  100: 'https://tokens.uniswap.org',
-  137: 'https://tokens.uniswap.org',
-  8453: 'https://tokens.uniswap.org',
-  42161: 'https://tokens.uniswap.org',
-  43114: 'https://tokens.uniswap.org',
-  42220: 'https://tokens.uniswap.org',
+  100: 'https://tokens.coingecko.com/xdai/all.json',
+  137: 'https://tokens.coingecko.com/polygon-pos/all.json',
+  8453: 'https://tokens.coingecko.com/base/all.json',
+  42161: 'https://tokens.coingecko.com/arbitrum-one/all.json',
+  43114: 'https://tokens.coingecko.com/avalanche/all.json',
+  42220: 'https://tokens.coingecko.com/celo/all.json',
   369: 'https://raw.githubusercontent.com/piteasio/app-tokens/main/piteas-tokenlist.json'
 }
 
@@ -178,7 +178,6 @@ for (const net of networks) {
     net.limitOrders = 'none'
   }
 
-  if (lifi?.tokenlistUrl && !net.tokenListUrl) net.tokenListUrl = lifi.tokenlistUrl
   if (TOKEN_LISTS[net.id]) net.tokenListUrl = TOKEN_LISTS[net.id]
 
   if (lifi?.metamask?.rpcUrls?.length) {

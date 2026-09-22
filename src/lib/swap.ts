@@ -1,6 +1,6 @@
 /**
- * Swap-call construction adapted from Uniswap Interface v2.6.5 useSwapCallback
- * and @uniswap/sdk Router.swapCallParameters.
+ * Swap-call construction for the PulseX V2 constant-product router
+ * (`swapExactTokensForTokens` / ETH variants, slippage, deadline).
  */
 import { Currency, Percent, TradeType } from '@uniswap/sdk-core'
 import { Router } from '@uniswap/v2-sdk'

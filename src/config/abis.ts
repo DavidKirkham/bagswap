@@ -177,7 +177,7 @@ export const WETH9_ABI = [
 
 export const WPLS_ABI = WETH9_ABI
 
-/** Uniswap V2 / PulseX Router02 surface used by the interface. */
+/** PulseX V2 / constant-product Router02 surface used by the interface. */
 export const ROUTER_ABI = [
   {
     type: 'function',

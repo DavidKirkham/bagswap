@@ -1,6 +1,6 @@
 # BagSwap
 
-BagSwap is a **browser-first, multi-chain DEX interface** (web + Electron) with **PulseChain (369) as a first-class network**. It is derived from the Uniswap V2 interface/SDK, rebranded (espresso / kraft / amber), and is **not affiliated with Uniswap Labs, PulseX, PulseChain, LI.FI, or Switch**.
+BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Espresso / kraft / amber branding. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
 
 **Nothing is unhackable.** This software is **unaudited**. Use at your own risk. See [SECURITY.md](./SECURITY.md).
 
@@ -20,7 +20,7 @@ Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
 | Chain class | Count | How swaps work | Limits | Fee |
 | --- | --- | --- | --- | --- |
-| PulseChain `369` | 1 | PulseX V2 via `@uniswap/v2-sdk` (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
+| PulseChain `369` | 1 | PulseX V2 constant-product AMM (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
 | LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
 | Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
 | Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |
@@ -99,7 +99,7 @@ Optional:
 - `VITE_LIFI_API_KEY` — higher LI.FI rate limits (never commit; quotes work without a key). If the key is missing, BagSwap still quotes the public `https://li.quest/v1` endpoint and shows aggregator errors instead of breaking.
 - `VITE_LIFI_API_URL` — override aggregator base URL
 - `VITE_PULSECHAIN_RPC` / settings RPC override (PulseChain)
-- `VITE_TOKEN_LIST_URL` — extra Uniswap-format list (PulseChain)
+- `VITE_TOKEN_LIST_URL` — extra token-list JSON (PulseChain)
 - `npm run networks:enrich` — refresh LI.FI backends, RPCs, token lists (does not invent routers)
 
 Desktop: `npm run desktop:dev` / `npm run desktop:build:win`. Scheme `bagswap://`. Electron `openExternal` allowlist: `https`, `wc`, `bagswap`. Production desktop bundles use `ELECTRON_BUILD=1` so assets stay relative for `file://`.
@@ -156,8 +156,6 @@ In Vercel, add `bagswap.me` and choose “Nameservers”. Copy `ns1.vercel-dns.c
 
 ## Security (short)
 
-## Security (short)
-
 - Slippage + deadline always; high impact needs typed `CONFIRM`
 - Exact allowances by default
 - Simulate/eth_call before send when possible
@@ -167,4 +165,4 @@ In Vercel, add `bagswap.me` and choose “Nameservers”. Copy `ns1.vercel-dns.c
 
 ## License
 
-GNU GPL-3.0-or-later. See `LICENSE` and `NOTICE`.
+GNU GPL-3.0-or-later. See `LICENSE`. Third-party open-source components are used under their licenses; required copyright attribution is in [NOTICE](./NOTICE) only — not in the product UI.

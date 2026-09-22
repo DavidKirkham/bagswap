@@ -50,6 +50,7 @@ export function useTokenList(chainId: number) {
                     address: getAddress(token.address),
                     source: 'list' as const
                   }))
+                  .slice(0, 400)
               )
             })
             .catch(() => undefined)
