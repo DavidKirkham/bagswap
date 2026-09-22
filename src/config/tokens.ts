@@ -3,6 +3,9 @@ import { PULSECHAIN_ID, WPLS_ADDRESS } from './chain'
 import type { BagNetwork } from './networks'
 import { getNetwork } from './networks'
 
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
+const NATIVE_SENTINEL = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
+
 export const PLS = /* PulseChain native kept for V2 SDK */ new (class PulseNative extends NativeCurrency {
   public constructor() {
     super(PULSECHAIN_ID, 18, 'PLS', 'Pulse')
@@ -19,9 +22,13 @@ export class BagNative extends NativeCurrency {
   private readonly wrappedToken: Token
   constructor(network: BagNetwork) {
     super(network.id, network.nativeDecimals, network.nativeSymbol, network.nativeName)
+    const wrapped =
+      network.wrappedNative && network.wrappedNative.toLowerCase() !== ZERO_ADDRESS
+        ? network.wrappedNative
+        : NATIVE_SENTINEL
     this.wrappedToken = new Token(
       network.id,
-      (network.wrappedNative || '0x0000000000000000000000000000000000000000') as `0x${string}`,
+      wrapped as `0x${string}`,
       18,
       `W${network.nativeSymbol}`,
       `Wrapped ${network.nativeName}`
@@ -85,7 +92,9 @@ export const CURATED_TOKENS: ListedToken[] = [
   { chainId: PULSECHAIN_ID, address: WBTC.address, symbol: 'WBTC', name: 'Wrapped Bitcoin from Ethereum', decimals: 8, logoURI: PITEAS_LOGO(WBTC.address), source: 'curated' }
 ]
 
-export const BASES_TO_CHECK_TRADES_AGAINST: Token[] = [WPLS, PLSX, HEX, INC, DAI, USDC]
+export const NINEINCH = new Token(PULSECHAIN_ID, '0x3ca80d83277e721171284667829c686527B8b3c5', 18, '9INCH', '9INCH')
+
+export const BASES_TO_CHECK_TRADES_AGAINST: Token[] = [WPLS, PLSX, HEX, INC, DAI, USDC, NINEINCH]
 
 export function nativeListed(network: BagNetwork): ListedToken {
   return {
@@ -111,13 +120,24 @@ export function wrappedListed(network: BagNetwork): ListedToken | null {
   }
 }
 
+export function isNativeListed(item: ListedToken): boolean {
+  if (item.isNative) return true
+  const address = item.address.toLowerCase()
+  return (
+    address === 'native' ||
+    address === 'pls' ||
+    address === ZERO_ADDRESS ||
+    address === NATIVE_SENTINEL.toLowerCase()
+  )
+}
+
 export function listedToToken(item: ListedToken): Token | NativeCurrency {
   const network = getNetwork(item.chainId)
-  if (item.isNative) {
+  if (isNativeListed(item)) {
     if (item.chainId === PULSECHAIN_ID) return PLS
     return new BagNative(network)
   }
-  return new Token(item.chainId, item.address, item.decimals, item.symbol, item.name)
+  return new Token(item.chainId, item.address, Number(item.decimals), item.symbol, item.name)
 }
 
 export function currencyKey(item: ListedToken): string {

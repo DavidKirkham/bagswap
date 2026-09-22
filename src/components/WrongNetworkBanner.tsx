@@ -22,15 +22,15 @@ export function WrongNetworkBanner() {
           width: min(1180px, calc(100% - 40px));
           margin: 0 auto 16px;
           display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-          background: var(--danger-soft, #f4d4c8); color: var(--ink);
+          background: var(--danger-soft); color: var(--text);
           border-radius: 16px; padding: 12px 16px;
         }
         .wrong-net p { margin: 0; flex: 1; }
         .wrong-net button {
           border: 0; border-radius: 999px; padding: 8px 14px;
-          background: var(--danger, #b42318); color: white; font-weight: 700;
+          background: var(--danger); color: var(--on-accent); font-weight: 700;
         }
-        .err { color: var(--danger, #b42318); font-size: 13px; }
+        .err { color: var(--danger); font-size: 13px; }
       `}</style>
     </div>
   )

@@ -27,7 +27,7 @@ export function TokenLogo({ token, size = 28 }: { token?: ListedToken; size?: nu
         .token-logo {
           border-radius: 50%;
           object-fit: cover;
-          background: #2a2118;
+          background: var(--surface-3);
           flex: 0 0 auto;
         }
         .token-logo.fallback {
@@ -36,7 +36,7 @@ export function TokenLogo({ token, size = 28 }: { token?: ListedToken; size?: nu
           justify-content: center;
           font-size: 10px;
           font-weight: 700;
-          color: var(--kraft);
+          color: var(--accent);
         }
       `}</style>
     </>

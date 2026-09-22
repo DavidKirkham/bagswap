@@ -1,13 +1,14 @@
 import type { CurrencyAmount, Currency } from '@uniswap/sdk-core'
 import type { ListedToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatRawAmount } from '@/lib/format'
-import { routeLabel, type BagTrade } from '@/lib/quotes'
+import { routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { lifiRouteLabel, type LiFiQuote } from '@/lib/lifi'
 import { TokenLogo } from './TokenLogo'
 
 export function ConfirmModal({
   open,
   trade,
+  pulseQuote,
   lifi,
   inputToken,
   outputToken,
@@ -23,6 +24,7 @@ export function ConfirmModal({
 }: {
   open: boolean
   trade?: BagTrade
+  pulseQuote?: PulseQuote
   lifi?: LiFiQuote | null
   inputToken: ListedToken
   outputToken: ListedToken
@@ -67,7 +69,7 @@ export function ConfirmModal({
         <ul>
           <li>
             <span>Route</span>
-            <b>{trade ? routeLabel(trade) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
+            <b>{trade ? routeLabel(trade, pulseQuote?.venue) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
           </li>
           {trade ? (
             <li>
@@ -103,21 +105,21 @@ export function ConfirmModal({
       </div>
       <style>{`
         .modal-backdrop {
-          position: fixed; inset: 0; background: rgba(9, 7, 5, 0.72);
+          position: fixed; inset: 0; background: rgba(8, 14, 24, 0.78);
           display: grid; place-items: center; z-index: 50;
         }
         .modal { width: min(420px, calc(100% - 32px)); padding: 22px; }
         .modal h2 { margin: 0 0 8px; font-family: var(--font-display); }
-        .chain { margin: 0 0 12px; color: var(--kraft-ink); font-size: 13px; }
+        .chain { margin: 0 0 12px; color: var(--text-muted); font-size: 13px; }
         .legs { display: grid; gap: 8px; margin-bottom: 16px; }
         .legs div { display: flex; gap: 10px; align-items: center; }
         ul { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
         li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
         .type-confirm { display: grid; gap: 6px; font-size: 13px; margin-bottom: 8px; }
-        .type-confirm input { border: 1px solid var(--line-kraft); border-radius: 10px; padding: 8px; }
+        .type-confirm input { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--surface-2); color: var(--text); }
         .go, .close { width: 100%; border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; }
-        .go { background: var(--amber); font-weight: 700; }
-        .close { background: transparent; }
+        .go { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+        .close { background: transparent; color: var(--text-muted); }
       `}</style>
     </div>
   )

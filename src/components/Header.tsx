@@ -39,8 +39,8 @@ export function Header() {
           border-radius: 999px;
         }
         nav a.active {
-          color: var(--ink);
-          background: var(--kraft);
+          color: var(--on-accent);
+          background: var(--accent);
         }
         .end { display: flex; gap: 8px; align-items: center; }
         @media (max-width: 860px) {

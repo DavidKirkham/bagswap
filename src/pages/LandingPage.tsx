@@ -79,7 +79,7 @@ export function LandingPage() {
         <p className="eyebrow">Multi-chain DEX · PulseChain first-class</p>
         <h1>Swap in any browser. One hundred EVM networks. PulseChain at the core.</h1>
         <p className="lede">
-          BagSwap is an independent espresso-and-kraft DEX interface: market swaps, PulseChain limit orders, WalletConnect
+          BagSwap is an independent multi-chain DEX: market swaps, PulseChain limit orders, WalletConnect
           plus injected wallets, and an honest security posture. It is not affiliated with PulseX.
         </p>
         <div className="hero-actions">
@@ -112,8 +112,7 @@ export function LandingPage() {
           <article>
             <h3>Market swaps</h3>
             <p>
-              PulseX V2 on PulseChain (verified router). Same-chain aggregator quotes on {SWAP_BACKEND_COUNTS.lifi} other
-              EVMs. No invented router addresses.
+              PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 on PulseChain — best output wins (multi-hop within a venue). Same-chain aggregator quotes on {SWAP_BACKEND_COUNTS.lifi} other EVMs. No invented router addresses.
             </p>
           </article>
           <article>
@@ -176,7 +175,7 @@ export function LandingPage() {
       </section>
 
       <section className="download" id="download">
-        <div className="kraft">
+        <div className="panel">
           <h2>Download for Windows</h2>
           <p>
             Latest public build <strong>{release.tag}</strong> (or newer when a release is published). Prefer the site

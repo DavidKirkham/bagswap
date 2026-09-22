@@ -44,7 +44,7 @@ function createWindow() {
     minWidth: 880,
     minHeight: 640,
     title: 'BagSwap',
-    backgroundColor: '#0F0B08',
+    backgroundColor: '#0B1220',
     autoHideMenuBar: true,
     icon,
     webPreferences: {

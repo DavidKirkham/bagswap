@@ -53,14 +53,15 @@ export function CurrencyField({
       </div>
       <style>{`
         .field {
-          background: rgba(255,255,255,0.42);
+          background: var(--surface-2);
+          border: 1px solid var(--line);
           border-radius: 18px;
           padding: 14px 16px 16px;
         }
         .field-top {
           display: flex;
           justify-content: space-between;
-          color: var(--kraft-ink);
+          color: var(--text-muted);
           font-size: 13px;
           margin-bottom: 8px;
         }
@@ -68,7 +69,7 @@ export function CurrencyField({
           margin-left: 8px;
           border: 0;
           background: transparent;
-          color: var(--amber-pressed);
+          color: var(--accent-strong);
           font-weight: 700;
         }
         .field-row { display: flex; align-items: center; gap: 10px; }
@@ -77,8 +78,8 @@ export function CurrencyField({
           align-items: center;
           gap: 8px;
           border: 0;
-          background: var(--bg-espresso);
-          color: var(--kraft);
+          background: var(--surface-3);
+          color: var(--text);
           border-radius: 999px;
           padding: 8px 12px;
           font-weight: 700;
@@ -90,7 +91,7 @@ export function CurrencyField({
           text-align: right;
           font-size: 28px;
           min-width: 0;
-          color: var(--ink);
+          color: var(--text);
         }
         .field input:read-only { opacity: 0.85; }
       `}</style>

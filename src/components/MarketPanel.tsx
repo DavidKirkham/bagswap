@@ -1,15 +1,15 @@
 import { CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { useEffect, useState } from 'react'
 import { usePublicClient } from 'wagmi'
-import { PULSEX_V2 } from '@/config/chain'
+import { PULSE_VENUES } from '@/config/venues'
 import { getFeeConfig, feePercentLabel } from '@/config/fees'
 import { getNetwork } from '@/config/networks'
 import type { ListedToken } from '@/config/tokens'
 import { listedToToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatPrice, formatRawAmount } from '@/lib/format'
-import { routeLabel, type BagTrade } from '@/lib/quotes'
+import { hopLabel, routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { wrapKind } from '@/lib/swap'
-import { dexScreenerEmbed, fetchDexScreenerForToken, getPulseXPairAddress, wrappedAddress } from '@/lib/charts'
+import { dexScreenerEmbed, fetchDexScreenerForToken, getFactoryPairAddress, wrappedAddress } from '@/lib/charts'
 import { explorerAddressUrl as pulseAddressUrl, shortenAddress } from '@/lib/currency'
 import { explorerAddressUrl } from '@/config/networks'
 import type { LiFiQuote } from '@/lib/lifi'
@@ -20,6 +20,8 @@ export function MarketPanel({
   input,
   output,
   trade,
+  pulseQuote,
+  alternatives,
   lifi,
   loading,
   error,
@@ -30,6 +32,8 @@ export function MarketPanel({
   input?: ListedToken
   output?: ListedToken
   trade?: BagTrade
+  pulseQuote?: PulseQuote
+  alternatives?: PulseQuote[]
   lifi?: LiFiQuote | null
   loading?: boolean
   error?: string | null
@@ -58,7 +62,8 @@ export function MarketPanel({
         try {
           const a = listedToToken(tokenIn)
           const b = listedToToken(tokenOut)
-          const address = await getPulseXPairAddress(client, wrappedAddress(a), wrappedAddress(b))
+          const factory = pulseQuote?.venue.factory ?? PULSE_VENUES[0].factory
+          const address = await getFactoryPairAddress(client, factory, wrappedAddress(a), wrappedAddress(b))
           if (!cancelled && address) {
             setPair(address)
             setChartSlug('pulsechain')
@@ -84,7 +89,7 @@ export function MarketPanel({
     return () => {
       cancelled = true
     }
-  }, [client, chainId, input, output, network.dexScreenerSlug])
+  }, [client, chainId, input, output, network.dexScreenerSlug, pulseQuote?.venue.factory])
 
   return (
     <aside className="card-dark market">
@@ -97,6 +102,7 @@ export function MarketPanel({
       ) : loading ? (
         <p>Finding a route…</p>
       ) : trade ? (
+        <>
         <dl>
           <div>
             <dt>Rate</dt>
@@ -106,7 +112,7 @@ export function MarketPanel({
           </div>
           <div>
             <dt>Route</dt>
-            <dd>{routeLabel(trade)}</dd>
+            <dd>{routeLabel(trade, pulseQuote?.venue)}</dd>
           </div>
           <div>
             <dt>Price impact</dt>
@@ -119,6 +125,29 @@ export function MarketPanel({
             </dd>
           </div>
         </dl>
+        {alternatives && alternatives.length > 1 ? (
+          <details className="alts">
+            <summary>Other quoted venues ({alternatives.length})</summary>
+            <ul>
+              {alternatives.map((alt) => {
+                const selected = alt.venue.id === pulseQuote?.venue.id && hopLabel(alt.trade) === hopLabel(trade)
+                return (
+                  <li key={`${alt.venue.id}-${hopLabel(alt.trade)}`} className={selected ? 'on' : ''}>
+                    <strong>{alt.venue.name}</strong>
+                    <span>{hopLabel(alt.trade)}</span>
+                    <span>
+                      {formatAmount(alt.trade.outputAmount as CurrencyAmount<never>)} {output?.symbol}
+                      {' · '}
+                      {formatPercent(alt.trade.priceImpact)} impact
+                    </span>
+                    {selected ? <em>selected</em> : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </details>
+        ) : null}
+        </>
       ) : lifi ? (
         <dl>
           <div>
@@ -144,12 +173,21 @@ export function MarketPanel({
       <div className="meta">
         <h3>Contracts</h3>
         {chainId === 369 ? (
-          <p>
-            PulseX V2 router{' '}
-            <a href={pulseAddressUrl(PULSEX_V2.router)} target="_blank" rel="noopener noreferrer">
-              {shortenAddress(PULSEX_V2.router)}
-            </a>
-          </p>
+          <ul className="venues">
+            {(pulseQuote ? [pulseQuote.venue] : PULSE_VENUES).slice(0, pulseQuote ? 1 : 4).map((venue) => (
+              <li key={venue.id}>
+                {venue.name} router{' '}
+                <a href={pulseAddressUrl(venue.router)} target="_blank" rel="noopener noreferrer">
+                  {shortenAddress(venue.router)}
+                </a>
+              </li>
+            ))}
+            {pulseQuote ? (
+              <li>
+                Also quoted: {PULSE_VENUES.filter((venue) => venue.id !== pulseQuote.venue.id).map((venue) => venue.name).join(', ')}
+              </li>
+            ) : null}
+          </ul>
         ) : network.swapBackend === 'lifi' ? (
           <p>
             Same-chain swaps via LI.FI. Routers are returned per quote — BagSwap does not hardcode unverified routers.
@@ -171,7 +209,7 @@ export function MarketPanel({
       <style>{`
         .market { padding: 28px; min-height: 420px; }
         .market h2 { margin: 0; font-family: var(--font-display); font-size: 32px; }
-        .lede { color: var(--amber); margin: 6px 0 18px; }
+        .lede { color: var(--violet); margin: 6px 0 18px; }
         dl { display: grid; gap: 12px; margin: 0 0 16px; }
         dl div { display: flex; justify-content: space-between; gap: 16px; }
         dt { color: var(--text-muted); }
@@ -179,6 +217,13 @@ export function MarketPanel({
         .fee { color: var(--text-muted); font-size: 13px; }
         .chart { width: 100%; height: 280px; border: 0; border-radius: 16px; margin: 12px 0; }
         .meta h3 { margin: 16px 0 8px; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+        .alts { margin: 0 0 16px; color: var(--text-muted); font-size: 13px; }
+        .alts summary { cursor: pointer; color: var(--accent); }
+        .alts ul { list-style: none; padding: 8px 0 0; margin: 0; display: grid; gap: 8px; }
+        .alts li { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+        .alts li.on { border-color: var(--accent); background: var(--accent-soft); }
+        .alts em { color: var(--accent); font-style: normal; font-size: 12px; }
+        .venues { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 13px; color: var(--text-muted); }
       `}</style>
     </aside>
   )

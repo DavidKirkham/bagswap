@@ -107,25 +107,25 @@ export function TokenModal({
       </div>
       <style>{`
         .modal-backdrop {
-          position: fixed; inset: 0; background: rgba(9, 7, 5, 0.72);
+          position: fixed; inset: 0; background: rgba(8, 14, 24, 0.78);
           display: grid; place-items: center; padding: 24px; z-index: 40;
         }
         .modal { width: min(460px, 100%); max-height: min(72vh, 640px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
         .modal header { display: flex; justify-content: space-between; align-items: center; }
         .modal h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
-        .modal input { border: 1px solid var(--line-kraft); border-radius: 12px; padding: 12px 14px; background: var(--kraft-strong); color: var(--ink); }
+        .modal input { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); color: var(--text); }
         .token-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
         .token-row {
           display: flex; align-items: center; gap: 12px; border: 0; background: transparent;
           text-align: left; padding: 10px 8px; border-radius: 12px; color: inherit;
         }
-        .token-row:hover { background: rgba(26, 18, 12, 0.06); }
+        .token-row:hover { background: var(--accent-soft); }
         .token-row:disabled { opacity: 0.45; }
         .token-row strong, .token-row span { display: block; }
-        .token-row span { font-size: 12px; color: var(--kraft-ink); opacity: 0.7; }
-        .star { margin-left: auto; color: var(--amber-pressed); }
+        .token-row span { font-size: 12px; color: var(--text-muted); opacity: 0.9; }
+        .star { margin-left: auto; color: var(--accent); }
         .ghost { border: 0; background: transparent; font-size: 28px; line-height: 1; color: inherit; }
-        .empty { margin: 16px 8px; color: var(--kraft-ink); }
+        .empty { margin: 16px 8px; color: var(--text-muted); }
       `}</style>
     </div>
   )

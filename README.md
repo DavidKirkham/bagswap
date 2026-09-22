@@ -1,13 +1,30 @@
 # BagSwap
 
-BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Espresso / kraft / amber branding. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
+BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Navy / teal visual identity. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
 
 **Nothing is unhackable.** This software is **unaudited**. Use at your own risk. See [SECURITY.md](./SECURITY.md).
+
+## Visual identity
+
+Theme tokens live in `src/styles/tokens.css` (landing, DEX, and Electron chrome all consume them):
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` / `--bg-deep` | `#0b1220` / `#080e18` | Page background |
+| `--surface` / `--surface-2` | `#151c2c` / `#1c2438` | Cards / elevated panels |
+| `--line` | `#2a3548` | Borders |
+| `--text` / `--text-muted` | `#f8fafc` / `#94a3b8` | Primary / secondary copy |
+| `--accent` / `--accent-strong` | `#22d3ee` / `#06b6d4` | CTAs, active tabs, links, focus |
+| `--on-accent` | `#082f49` | Text on teal/rose (WCAG AA) |
+| `--violet` | `#818cf8` | Sparse highlights / charts |
+| `--success` / `--danger` | `#34d399` / `#fb7185` | Positive / price-impact |
+
+BagSwap wordmark + bag icon stay; the bag is recolored teal.
 
 ## What this is
 
 - **106 EVM networks** in `src/config/networks.json` (searchable chain switcher, favorites, `wallet_addEthereumChain` with RPC / explorer / native currency). Full table: [CHAINS.md](./CHAINS.md).
-- **PulseChain 369**: PulseX V2 AMM swaps (verified router/factory/init hash) + **Switch limit orders**
+- **PulseChain 369**: PulseX V2 + V1, 9inch V2, SparkSwap V2 (best-output among verified factories) + **Switch limit orders**
 - **65 chains**: same-chain swaps via the public [LI.FI](https://li.quest) quote API (`swapBackend: "lifi"`). No fake router addresses.
 - **40 chains**: network switch / add-to-wallet / token browse only until a verified backend exists (`swapBackend: "none"`)
 - Injected EIP-1193 wallets + WalletConnect in any modern browser
@@ -20,7 +37,7 @@ Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
 | Chain class | Count | How swaps work | Limits | Fee |
 | --- | --- | --- | --- | --- |
-| PulseChain `369` | 1 | PulseX V2 constant-product AMM (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
+| PulseChain `369` | 1 | Quotes PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 independently (`getPair` + ≤3 hops). Executes the best output on that venue’s verified router. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
 | LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
 | Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
 | Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |

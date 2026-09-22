@@ -15,20 +15,29 @@ export type DexPairStats = {
   url?: string
 }
 
-export async function getPulseXPairAddress(
+export async function getFactoryPairAddress(
   client: PublicClient,
+  factory: `0x${string}`,
   tokenA: `0x${string}`,
   tokenB: `0x${string}`
 ): Promise<`0x${string}` | null> {
   if (tokenA.toLowerCase() === tokenB.toLowerCase()) return null
   const pair = await client.readContract({
-    address: PULSEX_V2.factory,
+    address: factory,
     abi: FACTORY_ABI,
     functionName: 'getPair',
     args: [tokenA, tokenB]
   })
   if (!pair || pair === zeroAddress) return null
   return pair
+}
+
+export async function getPulseXPairAddress(
+  client: PublicClient,
+  tokenA: `0x${string}`,
+  tokenB: `0x${string}`
+): Promise<`0x${string}` | null> {
+  return getFactoryPairAddress(client, PULSEX_V2.factory, tokenA, tokenB)
 }
 
 export function wrappedAddress(currency: Currency): `0x${string}` {

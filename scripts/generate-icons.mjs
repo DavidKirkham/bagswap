@@ -1,5 +1,5 @@
 import { PNG } from 'pngjs'
-import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
+import { createWriteStream, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 const size = 512
@@ -28,44 +28,32 @@ function fillCircle(cx, cy, radius, color) {
   }
 }
 
-const espresso = [15, 11, 8]
-const amber = [245, 165, 36]
-const kraft = [243, 230, 212]
+const navy = [11, 18, 32]
+const teal = [34, 211, 238]
 
-fillRect(0, 0, size, size, espresso)
-fillCircle(256, 256, 236, amber)
+fillRect(0, 0, size, size, navy)
+fillCircle(256, 256, 236, teal)
 
 // bag body
 for (let y = 190; y < 430; y += 1) {
   const t = (y - 190) / 240
   const inset = Math.floor(18 * t)
-  fillRect(150 + inset, y, 362 - inset, y + 1, espresso)
+  fillRect(150 + inset, y, 362 - inset, y + 1, navy)
 }
 
 // handle
 for (let x = 210; x <= 302; x += 1) {
   const dx = x - 256
   const y = 168 - Math.floor(Math.sqrt(Math.max(0, 92 * 92 - dx * dx)) * 0.55)
-  fillRect(x - 5, y, x + 5, y + 10, espresso)
+  fillRect(x - 5, y, x + 5, y + 10, navy)
 }
 
 // clasp
-fillRect(232, 268, 280, 282, amber)
+fillRect(232, 268, 280, 282, teal)
 
 mkdirSync(path.resolve('build'), { recursive: true })
-mkdirSync(path.resolve('public'), { recursive: true })
 const out = path.resolve('build/icon.png')
 await new Promise((resolve, reject) => {
   png.pack().pipe(createWriteStream(out)).on('finish', resolve).on('error', reject)
 })
-writeFileSync(
-  path.resolve('public/og.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0F0B08"/>
-  <rect x="80" y="90" width="1040" height="450" rx="36" fill="#F3E6D4"/>
-  <text x="160" y="280" font-size="86" font-family="Georgia, serif" fill="#0F0B08">BagSwap</text>
-  <text x="160" y="360" font-size="36" font-family="Georgia, serif" fill="#3A2A1C">PulseChain DEX · chain 369</text>
-  <circle cx="980" cy="250" r="70" fill="#F5A524"/>
-</svg>`
-)
 console.log('Wrote', out)
