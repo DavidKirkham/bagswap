@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { MarketPanel } from '@/components/MarketPanel'
 import { SwapCard } from '@/components/SwapCard'
+import { NETWORK_BY_ID } from '@/config/networks'
 import { defaultPair } from '@/config/tokens'
 import { useActiveChainId } from '@/hooks/useActiveChain'
 import { useSettings } from '@/hooks/useSettings'
 import { useTokenList } from '@/hooks/useTokenList'
 import { listedToToken } from '@/config/tokens'
 import { wrapKind } from '@/lib/swap'
+import { resolveListedToken } from '@/lib/swapLink'
 import type { LiFiQuote } from '@/lib/lifi'
 import type { PulseQuote } from '@/lib/quotes'
 
 export function SwapPage() {
-  const { chainId, network } = useActiveChainId()
+  const { chainId, network, setChainId } = useActiveChainId()
+  const [searchParams] = useSearchParams()
   const tokens = useTokenList(chainId)
   const { slippageBips } = useSettings()
   const starter = useMemo(() => defaultPair(network), [network])
@@ -41,14 +45,37 @@ export function SwapPage() {
     []
   )
 
+  const fromQuery = searchParams.get('from') ?? searchParams.get('input')
+  const toQuery = searchParams.get('to') ?? searchParams.get('output')
+  const chainQuery = Number(searchParams.get('chain') || '')
+  const queryTargetsThisChain = !Number.isFinite(chainQuery) || chainQuery === chainId
+  const hasPairQuery = Boolean(fromQuery || toQuery) && queryTargetsThisChain
+
   useEffect(() => {
+    if (!Number.isFinite(chainQuery) || !NETWORK_BY_ID.has(chainQuery)) return
+    setChainId(chainQuery)
+  }, [chainQuery, setChainId])
+
+  useEffect(() => {
+    if (!hasPairQuery) return
+    const nextInput = resolveListedToken(tokens, fromQuery, network)
+    const nextOutput = resolveListedToken(tokens, toQuery, network)
+    if (fromQuery && !nextInput) return
+    if (toQuery && !nextOutput) return
+    if (nextInput) setInput(nextInput)
+    if (nextOutput) setOutput(nextOutput)
+    setField('INPUT')
+  }, [fromQuery, hasPairQuery, network, toQuery, tokens])
+
+  useEffect(() => {
+    if (hasPairQuery) return
     const next = defaultPair(network)
     setInput(next.input)
     setOutput(next.output)
     setTyped('1')
     setField('INPUT')
     setAgg({ lifi: null, loading: false, error: null })
-  }, [network])
+  }, [network, hasPairQuery])
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])

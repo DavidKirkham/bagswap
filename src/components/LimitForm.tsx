@@ -301,8 +301,9 @@ export function LimitForm({
       ) : null}
       <p className="warn muted">
         ERC-20 orders are EIP-712 signatures posted to Switch (`quote.switch.win`). Cancel is on-chain `invalidateNonce`. Native
-        PLS orders escrow value in SwitchPLSFlow. BagSwap&apos;s 30 bps input skim applies to market swaps; limit fills are
-        executed by Switch (partnerAddress is the BagSwap fee recipient when configured).
+        PLS orders escrow value in SwitchPLSFlow. BagSwap&apos;s 0.30% input skim on market swaps is split 50% YBAC
+        buy-and-burn / 50% treasury; limit fills are executed by Switch (partnerAddress is the BagSwap treasury when
+        configured).
       </p>
 
       <button type="button" className="swap-go" disabled={!isConnected || isPending || !amountIn || !minOut} onClick={() => void place()}>

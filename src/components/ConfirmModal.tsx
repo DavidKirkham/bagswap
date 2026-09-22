@@ -14,6 +14,7 @@ export function ConfirmModal({
   outputToken,
   slippageLabel,
   feeLabel,
+  feeNote,
   chainLabel,
   needsTypedConfirm,
   typedConfirm,
@@ -30,6 +31,7 @@ export function ConfirmModal({
   outputToken: ListedToken
   slippageLabel: string
   feeLabel: string
+  feeNote?: string | null
   chainLabel: string
   needsTypedConfirm?: boolean
   typedConfirm?: string
@@ -85,6 +87,12 @@ export function ConfirmModal({
             <span>BagSwap fee</span>
             <b>{feeLabel}</b>
           </li>
+          {feeNote ? (
+            <li className="fee-note">
+              <span>Fee split</span>
+              <b>{feeNote}</b>
+            </li>
+          ) : null}
           <li>
             <span>Deadline</span>
             <b>enforced on-chain / quote</b>
@@ -115,6 +123,8 @@ export function ConfirmModal({
         .legs div { display: flex; gap: 10px; align-items: center; }
         ul { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
         li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+        li.fee-note { color: var(--text-muted); font-size: 12px; align-items: flex-start; }
+        li.fee-note b { font-weight: 500; text-align: right; }
         .type-confirm { display: grid; gap: 6px; font-size: 13px; margin-bottom: 8px; }
         .type-confirm input { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--surface-2); color: var(--text); }
         .go, .close { width: 100%; border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; }

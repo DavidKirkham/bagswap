@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BagIcon } from '@/components/BagMark'
 import { SiteFooter } from '@/components/SiteFooter'
+import { TokenLogo } from '@/components/TokenLogo'
+import { getFeeConfig, feePercentLabel, feePolicyLabel, YBAC_BURN_ADDRESS } from '@/config/fees'
 import { NETWORKS, SWAP_BACKEND_COUNTS } from '@/config/networks'
 import { SITE, truncAddress } from '@/config/site'
-import { getFeeConfig, feePercentLabel } from '@/config/fees'
+import { NATIVE_LISTED } from '@/config/tokens'
+import { formatUsd, formatUsdPrice } from '@/lib/format'
+import { SWAP_PLS_YBAC_PATH, curatedYbac } from '@/lib/swapLink'
 
 type ReleaseAsset = { name: string; browser_download_url: string }
 type ReleaseInfo = { tag: string; htmlUrl: string; setup?: string; portable?: string }
@@ -19,6 +23,8 @@ const FALLBACK: ReleaseInfo = {
 export function LandingPage() {
   const fee = getFeeConfig()
   const [release, setRelease] = useState<ReleaseInfo>(FALLBACK)
+  const ybac = curatedYbac()
+  const [ybacSpot, setYbacSpot] = useState<{ priceUsd: number | null; liquidityUsd: number | null } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -38,6 +44,31 @@ export function LandingPage() {
       })
       .catch(() => {
         if (!cancelled) setRelease(FALLBACK)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`https://api.dexscreener.com/latest/dex/tokens/${SITE.ybac}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((json: { pairs?: Array<{ chainId?: string; baseToken?: { address?: string }; priceUsd?: string; liquidity?: { usd?: number } }> }) => {
+        if (cancelled) return
+        const wanted = SITE.ybac.toLowerCase()
+        const pairs = (json.pairs ?? []).filter(
+          (pair) => pair.chainId === 'pulsechain' && pair.baseToken?.address?.toLowerCase() === wanted
+        )
+        const best = pairs.slice().sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0]
+        const price = best?.priceUsd != null ? Number(best.priceUsd) : NaN
+        setYbacSpot({
+          priceUsd: Number.isFinite(price) && price > 0 ? price : null,
+          liquidityUsd: best?.liquidity?.usd && best.liquidity.usd > 0 ? best.liquidity.usd : null
+        })
+      })
+      .catch(() => {
+        if (!cancelled) setYbacSpot({ priceUsd: null, liquidityUsd: null })
       })
     return () => {
       cancelled = true
@@ -66,6 +97,7 @@ export function LandingPage() {
         </a>
         <nav>
           <a href="#features">Features</a>
+          <a href="#ybac">YBAC</a>
           <a href="#chains">Chains</a>
           <a href="#download">Download</a>
           <a href="#fees">Fees</a>
@@ -83,7 +115,10 @@ export function LandingPage() {
           plus injected wallets, and an honest security posture. It is not affiliated with PulseX.
         </p>
         <div className="hero-actions">
-          <Link className="cta big" to="/swap">
+          <Link className="cta big" to={SWAP_PLS_YBAC_PATH}>
+            Trade PLS → YBAC
+          </Link>
+          <Link className="ghost" to="/swap">
             Launch App
           </Link>
           <a className="ghost" href="#download">
@@ -104,6 +139,59 @@ export function LandingPage() {
             <span>protocol fee on market swaps</span>
           </li>
         </ul>
+      </section>
+
+      <section className="spotlight" id="ybac">
+        <div className="spotlight-card">
+          <p className="eyebrow">Featured PulseChain pair</p>
+          <div className="pair">
+            <div className="logos" aria-hidden="true">
+              <TokenLogo token={NATIVE_LISTED} size={48} />
+              <TokenLogo token={ybac} size={48} />
+            </div>
+            <div>
+              <h2>PLS / YBAC</h2>
+              <p className="pair-meta">PulseChain · native PLS in, YBAC out</p>
+            </div>
+          </div>
+          <p className="blurb">
+            YBAC is BagSwap’s buy-and-burn token. Of the <strong>0.30%</strong> protocol fee on market swaps,{' '}
+            <strong>50% buys YBAC and burns it</strong> (sent to {truncAddress(YBAC_BURN_ADDRESS)}), and{' '}
+            <strong>50% goes to treasury</strong> ({truncAddress(feeAddr)}). Burns are on-chain — never a UI-only
+            counter.
+          </p>
+          <dl className="spot-stats">
+            <div>
+              <dt>Price</dt>
+              <dd>{ybacSpot ? formatUsdPrice(ybacSpot.priceUsd) : '…'}</dd>
+            </div>
+            <div>
+              <dt>Liquidity</dt>
+              <dd>
+                {ybacSpot == null ? '…' : ybacSpot.liquidityUsd != null ? formatUsd(ybacSpot.liquidityUsd) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Contract</dt>
+              <dd>
+                <a href={`https://scan.pulsechain.com/token/${SITE.ybac}`} target="_blank" rel="noopener noreferrer">
+                  {truncAddress(SITE.ybac)}
+                </a>
+              </dd>
+            </div>
+          </dl>
+          {ybacSpot && ybacSpot.priceUsd == null ? (
+            <p className="fine">No DexScreener pool with YBAC as base yet. The trade CTA still opens PLS → YBAC on PulseChain.</p>
+          ) : null}
+          <div className="hero-actions">
+            <Link className="cta big" to={SWAP_PLS_YBAC_PATH}>
+              Trade PLS → YBAC
+            </Link>
+            <a className="ghost" href="#fees">
+              Fee policy
+            </a>
+          </div>
+        </div>
       </section>
 
       <section className="features" id="features">
@@ -203,10 +291,15 @@ export function LandingPage() {
         <h2>Fees, in the open</h2>
         <p>
           Production market swaps take a <strong>{feeLabel}</strong> protocol fee from <em>input</em>, then swap the
-          remainder. Recipient is baked at build time ({truncAddress(feeAddr)}) and cannot be changed in the UI. Limit
-          orders use Switch’s partner split instead of a second skim. Wrap/unwrap is not charged.
+          remainder. Split: <strong>50% buy &amp; burn YBAC</strong>, <strong>50% treasury</strong> (
+          {truncAddress(feeAddr)}). If the fee token is already YBAC, half is transferred to the dead address
+          ({truncAddress(YBAC_BURN_ADDRESS)}); if there is no YBAC route, that half goes to treasury so the swap is
+          not bricked. Limit orders use Switch’s partner split instead of a second skim. Wrap/unwrap is not charged.
         </p>
-        <p className="fine">The fee transfer and the swap are sequential, not an atomic custom router.</p>
+        <p className="fine">
+          {feePolicyLabel(fee.enabled && fee.recipient ? fee.bps : SITE.feeBps)}. The treasury transfer, optional
+          YBAC burn swap, and the user’s swap are sequential — not an atomic custom router.
+        </p>
       </section>
 
       <SiteFooter />

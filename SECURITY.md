@@ -37,7 +37,7 @@ Production builds bake:
 - `VITE_FEE_RECIPIENT=0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` (EIP-55 checksum verified)
 - `VITE_FEE_BPS=30` (0.30%)
 
-There is **no settings control** to change the recipient. Invalid / missing / zero addresses **fail closed** (no fee taken) instead of sending to a guessed address. Market swaps skim the fee from **input** with a real `transfer` / native send to that recipient, then swap the remainder (selected PulseChain venue or LI.FI same-chain routes). That skim is **not atomic** with the swap unless the wallet batches both transactions. Wrap/unwrap does not take a fee. Chains with no swap backend cannot take a fee.
+There is **no settings control** to change the recipient. Invalid / missing / zero addresses **fail closed** (no fee taken) instead of sending to a guessed address. Market swaps skim **30 bps of input**, then send **50% to treasury** `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` and **50% buy-and-burn YBAC** to dead address `0x000000000000000000000000000000000000dEaD` (router `to` on a real PulseChain swap, or a direct YBAC `transfer` if the fee token is already YBAC). If there is no YBAC route, that half goes to treasury with a warning — swaps are not bricked. These steps are **not atomic** with each other or the user’s swap unless the wallet batches them. Wrap/unwrap does not take a fee. Chains with no swap backend cannot take a fee. Burns are on-chain only; the UI does not increment a fake burn counter.
 
 Limit fills are executed by Switch operators, not BagSwap’s swap path. BagSwap sets Switch `partnerAddress` to the same fee recipient when configured. That is Switch’s partner split of *their* protocol fee, not a second 30 bps BagSwap skim.
 

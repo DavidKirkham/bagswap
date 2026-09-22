@@ -7,6 +7,8 @@ export const SITE = {
   portableExe: 'https://github.com/DavidKirkham/bagswap/releases/download/v1.0.1/BagSwap-Portable-1.0.1.exe',
   releaseTag: 'v1.0.1',
   feeRecipient: '0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5' as const,
+  feeBurn: '0x000000000000000000000000000000000000dEaD' as const,
+  ybac: '0xE1e76f1f70b7D95c024a9B2239608c36BdE35356' as const,
   feeBps: 30
 }
 
