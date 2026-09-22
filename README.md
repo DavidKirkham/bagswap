@@ -28,7 +28,7 @@ BagSwap wordmark + bag icon stay; the bag is recolored teal.
 - **65 chains**: same-chain swaps via the public [LI.FI](https://li.quest) quote API (`swapBackend: "lifi"`). No fake router addresses.
 - **40 chains**: network switch / add-to-wallet / token browse only until a verified backend exists (`swapBackend: "none"`)
 - Injected EIP-1193 wallets + WalletConnect in any modern browser
-- BagSwap interface fee: **30 bps (0.30%)** to `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` on production market swaps
+- BagSwap interface fee: **30 bps (0.30%)** on production market swaps — **50% buy & burn YBAC**, **50% treasury** `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5`
 - Wrong-network banner; switching chains resets the pair; quotes never mix across chains
 
 Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
@@ -37,8 +37,8 @@ Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
 | Chain class | Count | How swaps work | Limits | Fee |
 | --- | --- | --- | --- | --- |
-| PulseChain `369` | 1 | Quotes PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 independently (`getPair` + ≤3 hops). Executes the best output on that venue’s verified router. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
-| LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
+| PulseChain `369` | 1 | Quotes PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 independently (`getPair` + ≤3 hops). Executes the best output on that venue’s verified router. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then 50% treasury / 50% YBAC buy-and-burn |
+| LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps skim; YBAC burn is PulseChain-only so the burn half falls back to treasury |
 | Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
 | Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |
 
@@ -56,11 +56,30 @@ VITE_FEE_BPS=30
 ```
 
 - Address is EIP-55 checksummed (`viem.getAddress`).
-- **Market swaps (PulseX + LI.FI):** 30 bps of **input** is transferred to the recipient (`token.transfer` or native send), then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
-- The two steps are sequential, not a custom router. They are **not atomic** unless the wallet batches them (EIP-5792). If the fee transfer succeeds and the swap is rejected, the fee has already been sent.
-- The UI **cannot** change the recipient. Missing/invalid env **fails closed** (fee off) instead of sending to a random address.
-- **Limit orders:** fills are performed by Switch operators, not BagSwap’s PulseX/LI.FI path. BagSwap sets Switch `partnerAddress` to the same recipient when the fee is enabled (Switch partner share of *Switch’s* fee). There is no extra 30 bps input skim on limit place, because an unfilled order would still have paid.
+- **Market swaps (PulseX + LI.FI):** 30 bps of **input** is skimmed, then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
+- **Split of that 30 bps (app-level, sequential — no deployed splitter contract yet):**
+  - **50% treasury** → `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` (`transfer` / native send).
+  - **50% buy & burn YBAC** → swap the fee token to YBAC (`0xE1e76f1f70b7D95c024a9B2239608c36BdE35356`) on the best PulseChain venue with router `to` = `0x000000000000000000000000000000000000dEaD`. If the fee token *is* YBAC, that half is transferred directly to the dead address (no self-swap).
+  - **No YBAC route** (no pool, not PulseChain, or the burn swap would revert): that half is sent to treasury instead and the UI/activity log warns. Swaps are not bricked.
+- The steps are **not atomic** unless the wallet batches them (EIP-5792). If the treasury transfer succeeds and a later step is rejected, that half has already been sent.
+- The UI **cannot** change the recipient or burn address. Missing/invalid env **fails closed** (fee off) instead of sending to a random address.
+- **Limit orders:** fills are performed by Switch operators, not BagSwap’s PulseX/LI.FI path. BagSwap sets Switch `partnerAddress` to the treasury when the fee is enabled (Switch partner share of *Switch’s* fee). There is no extra 30 bps input skim on limit place, because an unfilled order would still have paid.
 - **Not taken yet:** wrap/unwrap; chains with `swapBackend: "none"`; limit-order fills themselves.
+
+### Verify a YBAC burn on PulseScan
+
+1. Open the fee buy-and-burn (or direct-burn) transaction on [scan.pulsechain.com](https://scan.pulsechain.com).
+2. Token transfers: look for **YBAC** `0xE1e76f1f70b7D95c024a9B2239608c36BdE35356` **to** `0x000000000000000000000000000000000000dEaD`.
+3. Direct burns (when you pay the fee in YBAC) are a single ERC-20 `transfer` to that dead address. Buy-and-burns are a router swap whose `to` is the dead address (YBAC never sits in the trader’s wallet).
+4. The dead wallet’s YBAC balance on PulseScan is the cumulative burn (plus anyone else’s sends to `dEaD`).
+
+Featured landing pair / share URL:
+
+```
+https://bagswap.me/swap?chain=369&from=PLS&to=0xE1e76f1f70b7D95c024a9B2239608c36BdE35356
+```
+
+`from` / `to` also accept `input` / `output`. `from=PLS` (or `NATIVE`) selects Pulse; `to` may be the YBAC contract or the symbol `YBAC`.
 
 Local `.env.example` leaves `VITE_FEE_RECIPIENT` empty so `npm run dev` does not take production fees unless you opt in.
 

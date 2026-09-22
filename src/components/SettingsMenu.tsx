@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getFeeConfig, feePercentLabel } from '@/config/fees'
+import { getFeeConfig, feePolicyLabel } from '@/config/fees'
 import { useSettings } from '@/hooks/useSettings'
 import { shortenAddress } from '@/lib/currency'
 
@@ -48,8 +48,11 @@ export function SettingsMenu() {
             </div>
           </label>
           <p className="fee-readout">
-            BagSwap fee: {fee.enabled && fee.recipient ? `${feePercentLabel(fee.bps)} → ${shortenAddress(fee.recipient)}` : fee.warning}
-            <small>Recipient is baked at build time and cannot be changed in the UI.</small>
+            {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : fee.warning}
+            <small>
+              50% buy &amp; burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
+              Recipient is baked at build time and cannot be changed in the UI.
+            </small>
           </p>
           <label className="expert">
             <input type="checkbox" checked={expertMode} onChange={(event) => update({ expertMode: event.target.checked })} />

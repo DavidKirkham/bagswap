@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
 import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
-import { getFeeConfig, splitFee, feePercentLabel } from '@/config/fees'
+import { getFeeConfig, splitFee, splitFeeShares, feePolicyLabel } from '@/config/fees'
 import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
@@ -16,8 +16,8 @@ import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
 import { useLiFiQuote } from '@/hooks/useLiFiQuote'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { simulateWrite, revertReason } from '@/lib/simulate'
+import { burnPlanLabel, planYbacBurn, settleProtocolFee, type BurnPlan } from '@/lib/feeSplit'
 import { recordLocalTx } from '@/lib/txLog'
-import { shortenAddress } from '@/lib/currency'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
 import { LimitForm } from './LimitForm'
@@ -72,6 +72,8 @@ export function SwapCard({
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
+  const [feeWarning, setFeeWarning] = useState<string | null>(null)
+  const [burnPlan, setBurnPlan] = useState<BurnPlan | null>(null)
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
@@ -81,6 +83,7 @@ export function SwapCard({
 
   const rawIn = parseTypedAmount(typed, field === 'INPUT' ? input.decimals : output.decimals) ?? 0n
   const { feeAmount, netAmount } = fee.enabled && field === 'INPUT' && !wrap ? splitFee(rawIn, fee.bps) : { feeAmount: 0n, netAmount: rawIn }
+  const { treasuryAmount, burnAmount } = splitFeeShares(feeAmount)
   const quoteTyped =
     field === 'INPUT' && feeAmount > 0n ? formatRawAmount(netAmount, input.decimals).replace(/,/g, '') : typed
 
@@ -116,36 +119,67 @@ export function SwapCard({
     })
   }, [lifi, lifiLoading, lifiError, pulseLoading, pulseError, pulseQuote, alternatives, onQuote])
 
+  useEffect(() => {
+    if (!fee.enabled || feeAmount === 0n || wrap || !client) {
+      setBurnPlan(null)
+      return
+    }
+    let cancelled = false
+    void planYbacBurn({ client, chainId, token: input, burnAmount }).then((plan) => {
+      if (!cancelled) setBurnPlan(plan)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [burnAmount, chainId, client, fee.enabled, feeAmount, input, wrap])
+
   const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
   const shownOutput = field === 'OUTPUT' ? typed : trade ? formatAmount(trade.outputAmount) : lifi ? formatRawAmount(BigInt(lifi.estimate.toAmount), output.decimals) : wrap && typed ? typed : ''
   const impact = priceImpactWarning(trade?.priceImpact)
   const needsTypedConfirm = impact === 'blocked' || impact === 'high'
 
-  async function payFee(token: ListedToken, amount: bigint) {
-    if (!fee.recipient || amount === 0n || !address || !client) return
-    if (token.isNative) {
-      const hash = await sendTransactionAsync({ to: fee.recipient, value: amount, chainId })
-      await client.waitForTransactionReceipt({ hash })
-      recordLocalTx({ hash, kind: 'swap', summary: `BagSwap fee ${feePercentLabel(fee.bps)}`, at: Date.now() })
-      return
-    }
-    const sim = await simulateWrite(client, {
+  async function payProtocolFee() {
+    if (!fee.recipient || feeAmount === 0n || !address || !client) return
+    const result = await settleProtocolFee({
+      client,
+      chainId,
       account: address,
-      address: token.address as `0x${string}`,
-      abi: ERC20_ABI,
-      functionName: 'transfer',
-      args: [fee.recipient, amount]
+      token: input,
+      feeAmount,
+      treasury: fee.recipient,
+      slippageBips,
+      deadlineMinutes,
+      wallet: {
+        sendNative: async (to, value) => sendTransactionAsync({ to, value, chainId }),
+        transferToken: async (token, to, amount) =>
+          writeContractAsync({
+            address: token,
+            abi: ERC20_ABI,
+            functionName: 'transfer',
+            args: [to, amount],
+            chainId
+          }),
+        writeSwap: async (router, call) =>
+          writeContractAsync({
+            address: router,
+            abi: ROUTER_ABI,
+            functionName: call.methodName as 'swapExactETHForTokens',
+            args: call.args as never,
+            value: BigInt(call.value),
+            chainId
+          } as never),
+        ensureAllowance,
+        wait: async (hash) => {
+          await client.waitForTransactionReceipt({ hash })
+        }
+      },
+      onStatus: setStatus,
+      record: (hash, summary) => {
+        recordLocalTx({ hash, kind: 'swap', summary, at: Date.now() })
+      }
     })
-    if (!sim.ok) throw new Error(`Fee transfer would revert: ${sim.reason}`)
-    const hash = await writeContractAsync({
-      address: token.address as `0x${string}`,
-      abi: ERC20_ABI,
-      functionName: 'transfer',
-      args: [fee.recipient, amount],
-      chainId
-    })
-    await client.waitForTransactionReceipt({ hash })
+    setFeeWarning(result.warning)
   }
 
   async function ensureAllowance(tokenAddress: `0x${string}`, spender: `0x${string}`, amount: bigint) {
@@ -216,8 +250,7 @@ export function SwapCard({
     const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
     const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
     if (feeAmount > 0n) {
-      setStatus('Sending BagSwap fee…')
-      await payFee(input, feeAmount)
+      await payProtocolFee()
     }
     if (!input.isNative) {
       setStatus('Checking allowance…')
@@ -260,8 +293,7 @@ export function SwapCard({
     })
     if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
     if (feeAmount > 0n) {
-      setStatus('Sending BagSwap fee…')
-      await payFee(input, feeAmount)
+      await payProtocolFee()
     }
     const spender = route.estimate.approvalAddress as `0x${string}` | undefined
     if (!input.isNative && spender) {
@@ -294,6 +326,7 @@ export function SwapCard({
     setError(null)
     setStatus(null)
     setTxHash(null)
+    setFeeWarning(null)
     try {
       if (wrap) {
         await executeWrap()
@@ -440,13 +473,19 @@ export function SwapCard({
           <p className="fee-line">
             {fee.enabled && fee.recipient ? (
               <>
-                BagSwap fee: {feePercentLabel(fee.bps)} → {shortenAddress(fee.recipient)}
-                {feeAmount > 0n ? ` (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})` : ''}
+                {feePolicyLabel(fee.bps)}
+                {feeAmount > 0n
+                  ? ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} treasury · ${formatRawAmount(burnAmount, input.decimals)} ${input.symbol} burn)`
+                  : ''}
               </>
             ) : (
               fee.warning ?? 'BagSwap fee off for this build'
             )}
           </p>
+          {fee.enabled && fee.recipient ? (
+            <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n) ?? 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.'}</p>
+          ) : null}
+          {feeWarning ? <p className="fee-note warn-inline">{feeWarning}</p> : null}
           <button type="button" className="swap-go" disabled={disabled} onClick={() => void onSubmit()}>
             {isPending ? 'Check wallet…' : actionLabel}
           </button>
@@ -491,9 +530,14 @@ export function SwapCard({
           slippageLabel={`${(slippageBips / 100).toFixed(2)}%`}
           feeLabel={
             fee.enabled && fee.recipient
-              ? `${feePercentLabel(fee.bps)} → ${shortenAddress(fee.recipient)} (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})`
+              ? `${feePolicyLabel(fee.bps)}${
+                  feeAmount > 0n
+                    ? ` (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})`
+                    : ''
+                }`
               : 'off'
           }
+          feeNote={burnPlanLabel(burnPlan, feeAmount > 0n)}
           chainLabel={`${network.name} (${network.id})`}
           needsTypedConfirm={needsTypedConfirm}
           typedConfirm={typedConfirm}
@@ -522,6 +566,8 @@ export function SwapCard({
         }
         .swap-go:disabled { opacity: 0.55; cursor: not-allowed; }
         .fee-line, .status { color: var(--text-muted); font-size: 13px; }
+        .fee-note { margin: 6px 0 0; color: var(--text-dim); font-size: 12px; }
+        .warn-inline { color: var(--danger); }
         .warn { background: var(--danger-soft); padding: 12px; border-radius: 12px; }
       `}</style>
     </section>

@@ -52,6 +52,51 @@ export function formatRawAmount(value: bigint, decimals: number, digits = 6): st
   return num.toLocaleString(undefined, { maximumFractionDigits: digits })
 }
 
+/** Fiat total — two cents when possible; never fabricates a number. */
+export function formatUsd(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const abs = Math.abs(value)
+  if (abs === 0) return '$0.00'
+  if (abs < 0.01) return `$${value.toPrecision(2)}`
+  return value.toLocaleString(undefined, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+}
+
+/** Per-token spot — extra digits for sub-dollar PulseChain prices. */
+export function formatUsdPrice(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const abs = Math.abs(value)
+  if (abs === 0) return '$0.00'
+  if (abs < 0.0000001) return `$${value.toExponential(2)}`
+  if (abs < 1) return `$${Number(value.toPrecision(6))}`
+  if (abs < 1000) {
+    return value.toLocaleString(undefined, {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4
+    })
+  }
+  return value.toLocaleString(undefined, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+}
+
+export function formatNativeValue(value: number, symbol: string): string {
+  if (!Number.isFinite(value)) return '—'
+  const abs = Math.abs(value)
+  if (abs === 0) return `0 ${symbol}`
+  const digits = abs >= 1000 ? 2 : abs >= 1 ? 4 : 6
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: digits })} ${symbol}`
+}
+
 /** minAmountOut from a human limit price: tokenOut per 1 tokenIn. */
 export function minOutFromLimitPrice(
   amountIn: bigint,
