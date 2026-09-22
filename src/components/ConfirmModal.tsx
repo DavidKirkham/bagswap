@@ -1,13 +1,14 @@
 import type { CurrencyAmount, Currency } from '@uniswap/sdk-core'
 import type { ListedToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatRawAmount } from '@/lib/format'
-import { routeLabel, type BagTrade } from '@/lib/quotes'
+import { routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { lifiRouteLabel, type LiFiQuote } from '@/lib/lifi'
 import { TokenLogo } from './TokenLogo'
 
 export function ConfirmModal({
   open,
   trade,
+  pulseQuote,
   lifi,
   inputToken,
   outputToken,
@@ -23,6 +24,7 @@ export function ConfirmModal({
 }: {
   open: boolean
   trade?: BagTrade
+  pulseQuote?: PulseQuote
   lifi?: LiFiQuote | null
   inputToken: ListedToken
   outputToken: ListedToken
@@ -67,7 +69,7 @@ export function ConfirmModal({
         <ul>
           <li>
             <span>Route</span>
-            <b>{trade ? routeLabel(trade) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
+            <b>{trade ? routeLabel(trade, pulseQuote?.venue) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
           </li>
           {trade ? (
             <li>

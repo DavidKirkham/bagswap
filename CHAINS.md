@@ -2,7 +2,7 @@
 
 Generated from `src/config/networks.json` (106 EVM networks).
 
-- PulseX V2 (verified router): **1** (PulseChain 369)
+- PulseX / 9inch / SparkSwap (verified routers): **1** (PulseChain 369, 4 venues)
 - LI.FI aggregator swaps: **65**
 - Network switch / add-to-wallet only: **40**
 - Limit orders: **1** (Switch on PulseChain)

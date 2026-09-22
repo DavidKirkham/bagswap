@@ -112,8 +112,7 @@ export function LandingPage() {
           <article>
             <h3>Market swaps</h3>
             <p>
-              PulseX V2 on PulseChain (verified router). Same-chain aggregator quotes on {SWAP_BACKEND_COUNTS.lifi} other
-              EVMs. No invented router addresses.
+              PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 on PulseChain — best output wins (multi-hop within a venue). Same-chain aggregator quotes on {SWAP_BACKEND_COUNTS.lifi} other EVMs. No invented router addresses.
             </p>
           </article>
           <article>

@@ -1,17 +1,22 @@
 /**
- * Constant-product trade discovery for PulseX V2.
- * Pairs are resolved via factory.getPair, then ranked with bestTradeExactIn / ExactOut.
+ * Multi-venue constant-product quoting on PulseChain.
+ * Each factory is searched independently (≤3 hops). The best output wins.
  */
 import { Currency, CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
 import { Pair, Trade } from '@uniswap/v2-sdk'
 import type { PublicClient } from 'viem'
 import { zeroAddress } from 'viem'
 import { FACTORY_ABI, PAIR_ABI } from '@/config/abis'
-import { PULSEX_V2 } from '@/config/chain'
 import { BASES_TO_CHECK_TRADES_AGAINST } from '@/config/tokens'
+import { PULSE_VENUES, type PulseVenue } from '@/config/venues'
 import { wrappedCurrency } from './currency'
 
 export type BagTrade = Trade<Currency, Currency, TradeType.EXACT_INPUT | TradeType.EXACT_OUTPUT>
+
+export type PulseQuote = {
+  venue: PulseVenue
+  trade: BagTrade
+}
 
 function pairKey(a: Token, b: Token): string {
   const [x, y] = a.sortsBefore(b) ? [a, b] : [b, a]
@@ -38,12 +43,12 @@ function uniqueTokenPairs(input: Token, output: Token): [Token, Token][] {
   return pairs
 }
 
-async function loadPairs(client: PublicClient, input: Token, output: Token): Promise<Pair[]> {
+async function loadPairs(client: PublicClient, factory: `0x${string}`, input: Token, output: Token): Promise<Pair[]> {
   const candidates = uniqueTokenPairs(input, output)
   const pairAddresses = await client.multicall({
     allowFailure: true,
     contracts: candidates.map(([tokenA, tokenB]) => ({
-      address: PULSEX_V2.factory,
+      address: factory,
       abi: FACTORY_ABI,
       functionName: 'getPair' as const,
       args: [tokenA.address as `0x${string}`, tokenB.address as `0x${string}`]
@@ -90,11 +95,56 @@ async function loadPairs(client: PublicClient, input: Token, output: Token): Pro
         )
       )
     } catch {
-      // Pair constructor throws if CREATE2 address does not match; skip.
+      // Pair constructor may throw on CREATE2 mismatch; reserves still unused — skip.
     }
   })
 
   return pairs
+}
+
+async function quoteVenue(
+  client: PublicClient,
+  venue: PulseVenue,
+  amount: CurrencyAmount<Currency>,
+  other: Currency,
+  exactIn: boolean
+): Promise<PulseQuote | undefined> {
+  const inputToken = wrappedCurrency(exactIn ? amount.currency : other)
+  const outputToken = wrappedCurrency(exactIn ? other : amount.currency)
+  if (inputToken.equals(outputToken)) return undefined
+  const pairs = await loadPairs(client, venue.factory, inputToken, outputToken)
+  if (pairs.length === 0) return undefined
+  const trades = exactIn
+    ? Trade.bestTradeExactIn(pairs, amount, other, { maxHops: 3, maxNumResults: 1 })
+    : Trade.bestTradeExactOut(pairs, other, amount, { maxHops: 3, maxNumResults: 1 })
+  const trade = trades[0]
+  if (!trade) return undefined
+  return { venue, trade }
+}
+
+function isBetter(candidate: PulseQuote, current: PulseQuote, exactIn: boolean): boolean {
+  const cand = BigInt((exactIn ? candidate.trade.outputAmount : candidate.trade.inputAmount).quotient.toString())
+  const cur = BigInt((exactIn ? current.trade.outputAmount : current.trade.inputAmount).quotient.toString())
+  return exactIn ? cand > cur : cand < cur
+}
+
+export async function quotePulseVenues(
+  client: PublicClient,
+  amount: CurrencyAmount<Currency>,
+  other: Currency,
+  exactIn: boolean
+): Promise<{ best?: PulseQuote; alternatives: PulseQuote[] }> {
+  if (amount.equalTo(0)) return { alternatives: [] }
+  const settled = await Promise.allSettled(PULSE_VENUES.map((venue) => quoteVenue(client, venue, amount, other, exactIn)))
+  const alternatives = settled
+    .map((result) => (result.status === 'fulfilled' ? result.value : undefined))
+    .filter((quote): quote is PulseQuote => Boolean(quote))
+
+  let best: PulseQuote | undefined
+  for (const quote of alternatives) {
+    if (!best || isBetter(quote, best, exactIn)) best = quote
+  }
+  return { best, alternatives }
 }
 
 export async function bestTradeExactIn(
@@ -102,14 +152,8 @@ export async function bestTradeExactIn(
   amountIn: CurrencyAmount<Currency>,
   output: Currency
 ): Promise<BagTrade | undefined> {
-  if (amountIn.equalTo(0)) return undefined
-  const inputToken = wrappedCurrency(amountIn.currency)
-  const outputToken = wrappedCurrency(output)
-  if (inputToken.equals(outputToken)) return undefined
-  const pairs = await loadPairs(client, inputToken, outputToken)
-  if (pairs.length === 0) return undefined
-  const trades = Trade.bestTradeExactIn(pairs, amountIn, output, { maxHops: 3, maxNumResults: 1 })
-  return trades[0]
+  const { best } = await quotePulseVenues(client, amountIn, output, true)
+  return best?.trade
 }
 
 export async function bestTradeExactOut(
@@ -117,14 +161,8 @@ export async function bestTradeExactOut(
   input: Currency,
   amountOut: CurrencyAmount<Currency>
 ): Promise<BagTrade | undefined> {
-  if (amountOut.equalTo(0)) return undefined
-  const inputToken = wrappedCurrency(input)
-  const outputToken = wrappedCurrency(amountOut.currency)
-  if (inputToken.equals(outputToken)) return undefined
-  const pairs = await loadPairs(client, inputToken, outputToken)
-  if (pairs.length === 0) return undefined
-  const trades = Trade.bestTradeExactOut(pairs, input, amountOut, { maxHops: 3, maxNumResults: 1 })
-  return trades[0]
+  const { best } = await quotePulseVenues(client, amountOut, input, false)
+  return best?.trade
 }
 
 export function priceImpactWarning(impact?: Percent): 'none' | 'low' | 'medium' | 'high' | 'blocked' {
@@ -137,6 +175,14 @@ export function priceImpactWarning(impact?: Percent): 'none' | 'low' | 'medium' 
   return 'none'
 }
 
-export function routeLabel(trade: BagTrade): string {
+export function hopLabel(trade: BagTrade): string {
   return trade.route.path.map((token) => token.symbol ?? token.address.slice(0, 4)).join(' → ')
+}
+
+export function routeLabel(trade: BagTrade, venue?: PulseVenue): string {
+  const hops = hopLabel(trade)
+  if (!venue) return hops
+  const hopsCount = trade.route.path.length
+  const kind = hopsCount > 2 ? 'multi-hop' : 'direct'
+  return `via ${venue.name} (${kind}) · ${hops}`
 }

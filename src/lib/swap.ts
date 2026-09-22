@@ -1,5 +1,5 @@
 /**
- * Swap-call construction for the PulseX V2 constant-product router
+ * Swap-call construction for PulseChain V2-compatible routers
  * (`swapExactTokensForTokens` / ETH variants, slippage, deadline).
  */
 import { Currency, Percent, TradeType } from '@uniswap/sdk-core'

@@ -24,7 +24,7 @@ BagSwap wordmark + bag icon stay; the bag is recolored teal.
 ## What this is
 
 - **106 EVM networks** in `src/config/networks.json` (searchable chain switcher, favorites, `wallet_addEthereumChain` with RPC / explorer / native currency). Full table: [CHAINS.md](./CHAINS.md).
-- **PulseChain 369**: PulseX V2 AMM swaps (verified router/factory/init hash) + **Switch limit orders**
+- **PulseChain 369**: PulseX V2 + V1, 9inch V2, SparkSwap V2 (best-output among verified factories) + **Switch limit orders**
 - **65 chains**: same-chain swaps via the public [LI.FI](https://li.quest) quote API (`swapBackend: "lifi"`). No fake router addresses.
 - **40 chains**: network switch / add-to-wallet / token browse only until a verified backend exists (`swapBackend: "none"`)
 - Injected EIP-1193 wallets + WalletConnect in any modern browser
@@ -37,7 +37,7 @@ Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 
 | Chain class | Count | How swaps work | Limits | Fee |
 | --- | --- | --- | --- | --- |
-| PulseChain `369` | 1 | PulseX V2 constant-product AMM (`bestTradeExactIn` / `ExactOut`, ≤3 hops). Verified router only. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
+| PulseChain `369` | 1 | Quotes PulseX V2, PulseX V1, 9inch V2, and SparkSwap V2 independently (`getPair` + ≤3 hops). Executes the best output on that venue’s verified router. | Switch EIP-712 + SwitchPLSFlow | 30 bps of **input**, then swap the remainder |
 | LI.FI-supported EVMs | 65 | `GET https://li.quest/v1/quote` (same-chain) then the returned `transactionRequest`. Re-quoted with the connected wallet before send. | UI shows unsupported | Same 30 bps input skim, then aggregator tx |
 | Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
 | Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |

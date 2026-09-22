@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
 import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
-import { PULSEX_V2 } from '@/config/chain'
 import { getFeeConfig, splitFee, feePercentLabel } from '@/config/fees'
 import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { listedToToken, type ListedToken } from '@/config/tokens'
@@ -11,7 +10,7 @@ import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useSwapTrade } from '@/hooks/useSwapTrade'
 import { formatAmount, formatRawAmount, parseTypedAmount } from '@/lib/format'
-import { priceImpactWarning, type BagTrade } from '@/lib/quotes'
+import { priceImpactWarning, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { buildSwapCall, wrapKind } from '@/lib/swap'
 import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
 import { useLiFiQuote } from '@/hooks/useLiFiQuote'
@@ -50,7 +49,13 @@ export function SwapCard({
   onOutput: (token: ListedToken) => void
   onTyped: (value: string) => void
   onField: (field: 'INPUT' | 'OUTPUT') => void
-  onQuote?: (state: { lifi: LiFiQuote | null; loading: boolean; error: string | null }) => void
+  onQuote?: (state: {
+    lifi: LiFiQuote | null
+    loading: boolean
+    error: string | null
+    pulse?: PulseQuote
+    alternatives?: PulseQuote[]
+  }) => void
 }) {
   const network = getNetwork(chainId)
   const fee = getFeeConfig()
@@ -79,7 +84,7 @@ export function SwapCard({
   const quoteTyped =
     field === 'INPUT' && feeAmount > 0n ? formatRawAmount(netAmount, input.decimals).replace(/,/g, '') : typed
 
-  const { trade, loading: pulseLoading, error: pulseError } = useSwapTrade(
+  const { trade, quote: pulseQuote, alternatives, loading: pulseLoading, error: pulseError } = useSwapTrade(
     chainId === 369 && network.swapBackend === 'pulsex-v2' ? inputCurrency : undefined,
     chainId === 369 && network.swapBackend === 'pulsex-v2' ? outputCurrency : undefined,
     chainId === 369 ? quoteTyped : undefined,
@@ -102,8 +107,14 @@ export function SwapCard({
   })
 
   useEffect(() => {
-    onQuote?.({ lifi, loading: lifiLoading, error: lifiError })
-  }, [lifi, lifiLoading, lifiError, onQuote])
+    onQuote?.({
+      lifi,
+      loading: lifiLoading || pulseLoading,
+      error: lifiError || pulseError,
+      pulse: pulseQuote,
+      alternatives
+    })
+  }, [lifi, lifiLoading, lifiError, pulseLoading, pulseError, pulseQuote, alternatives, onQuote])
 
   const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
@@ -200,6 +211,8 @@ export function SwapCard({
   async function executePulseSwap(current: BagTrade) {
     if (!address || !client) return
     if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    const venue = pulseQuote?.venue
+    if (!venue) throw new Error('No verified venue selected for this route.')
     const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
     const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
     if (feeAmount > 0n) {
@@ -208,11 +221,11 @@ export function SwapCard({
     }
     if (!input.isNative) {
       setStatus('Checking allowance…')
-      await ensureAllowance(input.address as `0x${string}`, PULSEX_V2.router, amountIn)
+      await ensureAllowance(input.address as `0x${string}`, venue.router, amountIn)
     }
     const sim = await simulateWrite(client, {
       account: address,
-      address: PULSEX_V2.router,
+      address: venue.router,
       abi: ROUTER_ABI,
       functionName: call.methodName,
       args: call.args,
@@ -221,7 +234,7 @@ export function SwapCard({
     if (!sim.ok) throw new Error(`Swap simulation reverted: ${sim.reason}`)
     setStatus('Confirm swap in wallet…')
     const hash = await writeContractAsync({
-      address: PULSEX_V2.router,
+      address: venue.router,
       abi: ROUTER_ABI,
       functionName: call.methodName as 'swapExactETHForTokens',
       args: call.args as never,
@@ -230,7 +243,7 @@ export function SwapCard({
     } as never)
     setTxHash(hash)
     await client.waitForTransactionReceipt({ hash })
-    recordLocalTx({ hash, kind: 'swap', summary: `Swap ${input.symbol} → ${output.symbol}`, at: Date.now() })
+    recordLocalTx({ hash, kind: 'swap', summary: `Swap ${input.symbol} → ${output.symbol} via ${venue.name}`, at: Date.now() })
   }
 
   async function executeLifi() {
@@ -351,7 +364,13 @@ export function SwapCard({
           <h1>Swap</h1>
           <p>
             {network.name} · chain {network.id} ·{' '}
-            {network.swapBackend === 'pulsex-v2' ? 'PulseX V2' : network.swapBackend === 'lifi' ? 'LI.FI aggregator' : 'no swap backend'}
+            {network.swapBackend === 'pulsex-v2'
+              ? pulseQuote
+                ? `via ${pulseQuote.venue.name}`
+                : 'PulseX / 9inch / SparkSwap'
+              : network.swapBackend === 'lifi'
+                ? 'LI.FI aggregator'
+                : 'no swap backend'}
           </p>
         </div>
         <SettingsMenu />
@@ -465,6 +484,7 @@ export function SwapCard({
         <ConfirmModal
           open={confirming}
           trade={trade}
+          pulseQuote={pulseQuote}
           lifi={lifi}
           inputToken={input}
           outputToken={output}

@@ -4,11 +4,11 @@ import { SwapCard } from '@/components/SwapCard'
 import { defaultPair } from '@/config/tokens'
 import { useActiveChainId } from '@/hooks/useActiveChain'
 import { useSettings } from '@/hooks/useSettings'
-import { useSwapTrade } from '@/hooks/useSwapTrade'
 import { useTokenList } from '@/hooks/useTokenList'
 import { listedToToken } from '@/config/tokens'
 import { wrapKind } from '@/lib/swap'
 import type { LiFiQuote } from '@/lib/lifi'
+import type { PulseQuote } from '@/lib/quotes'
 
 export function SwapPage() {
   const { chainId, network } = useActiveChainId()
@@ -19,13 +19,25 @@ export function SwapPage() {
   const [output, setOutput] = useState(starter.output)
   const [typed, setTyped] = useState('1')
   const [field, setField] = useState<'INPUT' | 'OUTPUT'>('INPUT')
-  const [agg, setAgg] = useState<{ lifi: LiFiQuote | null; loading: boolean; error: string | null }>({
+  const [agg, setAgg] = useState<{
+    lifi: LiFiQuote | null
+    loading: boolean
+    error: string | null
+    pulse?: PulseQuote
+    alternatives?: PulseQuote[]
+  }>({
     lifi: null,
     loading: false,
     error: null
   })
   const onQuote = useCallback(
-    (state: { lifi: LiFiQuote | null; loading: boolean; error: string | null }) => setAgg(state),
+    (state: {
+      lifi: LiFiQuote | null
+      loading: boolean
+      error: string | null
+      pulse?: PulseQuote
+      alternatives?: PulseQuote[]
+    }) => setAgg(state),
     []
   )
 
@@ -41,13 +53,6 @@ export function SwapPage() {
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
   const wrap = wrapKind(inputCurrency, outputCurrency)
-  const { trade, loading, error } = useSwapTrade(
-    chainId === 369 ? inputCurrency : undefined,
-    chainId === 369 ? outputCurrency : undefined,
-    chainId === 369 ? typed : undefined,
-    field,
-    369
-  )
 
   return (
     <div className="two-panel">
@@ -68,10 +73,12 @@ export function SwapPage() {
         chainId={chainId}
         input={input}
         output={output}
-        trade={trade}
+        trade={agg.pulse?.trade}
+        pulseQuote={agg.pulse}
+        alternatives={agg.alternatives}
         lifi={agg.lifi}
-        loading={loading || agg.loading}
-        error={error || agg.error}
+        loading={agg.loading}
+        error={agg.error}
         slippageBips={slippageBips}
         wrap={network.wrappedNative ? wrap : null}
       />

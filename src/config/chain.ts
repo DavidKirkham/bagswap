@@ -30,8 +30,8 @@ export const PULSEX_V2 = {
 }
 
 /**
- * PulseX V1 — documented fee-calculation bug; kept for reference only.
- * BagSwap routes exclusively through V2.
+ * PulseX V1 — documented LP fee-accounting bug; still quoted as a venue
+ * because it has a large unique pair set. Swaps are simulated before send.
  */
 export const PULSEX_V1 = {
   router: '0x98bf93ebf5c380C0e6Ae8e192A7e2AE08edAcc02' as const,

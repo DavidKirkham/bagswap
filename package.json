@@ -19,6 +19,7 @@
     "desktop:build:mac": "npm run build:electron && electron-builder --mac dmg --publish never",
     "desktop:build:linux": "npm run build:electron && electron-builder --linux AppImage --x64 --publish never",
     "verify:pulsechain": "node scripts/verify-pulsechain.mjs",
+    "verify:venues": "node scripts/verify-venues.mjs",
     "networks:enrich": "node scripts/enrich-networks.mjs",
     "icons": "node scripts/generate-icons.mjs && node scripts/generate-og.mjs"
   },

@@ -92,7 +92,9 @@ export const CURATED_TOKENS: ListedToken[] = [
   { chainId: PULSECHAIN_ID, address: WBTC.address, symbol: 'WBTC', name: 'Wrapped Bitcoin from Ethereum', decimals: 8, logoURI: PITEAS_LOGO(WBTC.address), source: 'curated' }
 ]
 
-export const BASES_TO_CHECK_TRADES_AGAINST: Token[] = [WPLS, PLSX, HEX, INC, DAI, USDC]
+export const NINEINCH = new Token(PULSECHAIN_ID, '0x3ca80d83277e721171284667829c686527B8b3c5', 18, '9INCH', '9INCH')
+
+export const BASES_TO_CHECK_TRADES_AGAINST: Token[] = [WPLS, PLSX, HEX, INC, DAI, USDC, NINEINCH]
 
 export function nativeListed(network: BagNetwork): ListedToken {
   return {
