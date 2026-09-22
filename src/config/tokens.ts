@@ -77,6 +77,8 @@ export const USDC = new Token(PULSECHAIN_ID, '0x15D38573d2feeb82e7ad5187aB8c1D52
 export const USDT = new Token(PULSECHAIN_ID, '0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f', 6, 'USDT', 'Tether USD from Ethereum')
 export const WETH = new Token(PULSECHAIN_ID, '0x02DcdD04e3F455D838cd1249292C58f3B79e3C3C', 18, 'WETH', 'Wrapped Ether from Ethereum')
 export const WBTC = new Token(PULSECHAIN_ID, '0xb17D901469B9208B17d916112988A3FeD19b5cA1', 8, 'WBTC', 'Wrapped Bitcoin from Ethereum')
+/** PulseChain ERC-20 0xE1e76f1f70b7D95c024a9B2239608c36BdE35356 — decimals()=18, name()=Youll Buy Any Coin (2026-09-22). */
+export const YBAC = new Token(PULSECHAIN_ID, '0xE1e76f1f70b7D95c024a9B2239608c36BdE35356', 18, 'YBAC', 'Youll Buy Any Coin')
 
 export const CURATED_TOKENS: ListedToken[] = [
   NATIVE_LISTED,
@@ -89,7 +91,17 @@ export const CURATED_TOKENS: ListedToken[] = [
   { chainId: PULSECHAIN_ID, address: USDC.address, symbol: 'USDC', name: 'USD Coin from Ethereum', decimals: 6, logoURI: PITEAS_LOGO(USDC.address), source: 'curated' },
   { chainId: PULSECHAIN_ID, address: USDT.address, symbol: 'USDT', name: 'Tether USD from Ethereum', decimals: 6, logoURI: PITEAS_LOGO(USDT.address), source: 'curated' },
   { chainId: PULSECHAIN_ID, address: WETH.address, symbol: 'WETH', name: 'Wrapped Ether from Ethereum', decimals: 18, logoURI: PITEAS_LOGO(WETH.address), source: 'curated' },
-  { chainId: PULSECHAIN_ID, address: WBTC.address, symbol: 'WBTC', name: 'Wrapped Bitcoin from Ethereum', decimals: 8, logoURI: PITEAS_LOGO(WBTC.address), source: 'curated' }
+  { chainId: PULSECHAIN_ID, address: WBTC.address, symbol: 'WBTC', name: 'Wrapped Bitcoin from Ethereum', decimals: 8, logoURI: PITEAS_LOGO(WBTC.address), source: 'curated' },
+  {
+    chainId: PULSECHAIN_ID,
+    address: YBAC.address,
+    symbol: 'YBAC',
+    name: 'Youll Buy Any Coin',
+    decimals: 18,
+    // Placeholder bag/YBAC mark. Swap public/ybac.svg for official art later.
+    logoURI: '/ybac.svg',
+    source: 'curated'
+  }
 ]
 
 export const NINEINCH = new Token(PULSECHAIN_ID, '0x3ca80d83277e721171284667829c686527B8b3c5', 18, '9INCH', '9INCH')
