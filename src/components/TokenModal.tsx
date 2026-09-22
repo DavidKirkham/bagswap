@@ -22,7 +22,7 @@ export function TokenModal({
   onSelect: (token: ListedToken) => void
 }) {
   const [query, setQuery] = useState('')
-  const { token: imported, loading } = useImportedToken(query, chainId)
+  const { token: imported, loading, error } = useImportedToken(query, chainId)
   const favs = favoriteKeys()
   const recents = recentKeys()
 
@@ -47,7 +47,8 @@ export function TokenModal({
 
   if (!open) return null
 
-  const showImport = isAddress(query) && imported && !tokens.some((t) => currencyKey(t) === currencyKey(imported))
+  const pastedAddress = isAddress(query.trim(), { strict: false })
+  const showImport = pastedAddress && imported && !tokens.some((t) => currencyKey(t) === currencyKey(imported))
 
   function choose(token: ListedToken) {
     pushRecent(token)
@@ -102,7 +103,9 @@ export function TokenModal({
               </span>
             </button>
           ))}
-          {filtered.length === 0 && !showImport && !loading ? <p className="empty">No tokens match that search.</p> : null}
+          {filtered.length === 0 && !showImport && loading ? <p className="empty">Looking up that contract…</p> : null}
+          {filtered.length === 0 && !showImport && !loading && error ? <p className="empty">{error}</p> : null}
+          {filtered.length === 0 && !showImport && !loading && !error ? <p className="empty">No tokens match that search.</p> : null}
         </div>
       </div>
       <style>{`
