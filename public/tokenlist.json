@@ -1,6 +1,6 @@
 {
   "name": "BagSwap PulseChain",
-  "timestamp": "2026-09-20T00:00:00.000Z",
+  "timestamp": "2026-09-22T00:00:00.000Z",
   "version": { "major": 1, "minor": 0, "patch": 0 },
   "keywords": ["bagswap", "pulsechain", "pls"],
   "tokens": [
@@ -83,6 +83,14 @@
       "name": "Wrapped Bitcoin from Ethereum",
       "decimals": 8,
       "logoURI": "https://raw.githubusercontent.com/piteasio/app-tokens/main/token-logo/0xb17D901469B9208B17d916112988A3FeD19b5cA1.png"
+    },
+    {
+      "chainId": 369,
+      "address": "0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4",
+      "symbol": "YBAC",
+      "name": "Youll Buy Any Coin",
+      "decimals": 18,
+      "logoURI": "/tokens/ybac.png"
     }
   ]
 }

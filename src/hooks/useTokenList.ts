@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getAddress, isAddress } from 'viem'
+import { createPublicClient, fallback, getAddress, http, isAddress, type PublicClient } from 'viem'
 import { usePublicClient } from 'wagmi'
 import { ERC20_ABI } from '@/config/abis'
-import { getNetwork } from '@/config/networks'
+import { getNetwork, NETWORK_BY_ID, toViemChain } from '@/config/networks'
 import {
   CURATED_TOKENS,
   currencyKey,
@@ -101,19 +101,51 @@ export function useTokenList(chainId: number) {
   }, [chainId, network, remote])
 }
 
+function fallbackPublicClient(chainId: number): PublicClient | null {
+  const network = NETWORK_BY_ID.get(chainId)
+  if (!network?.rpcUrls.length) return null
+  return createPublicClient({
+    chain: toViemChain(network),
+    transport: fallback(
+      network.rpcUrls.map((url) => http(url, { batch: true, timeout: 12_000 })),
+      { rank: false }
+    )
+  })
+}
+
 export function useImportedToken(query: string, chainId: number) {
-  const client = usePublicClient({ chainId })
+  const wagmiClient = usePublicClient({ chainId })
   const [token, setToken] = useState<ListedToken | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isAddress(query) || !client) {
+    const trimmed = query.trim()
+    if (!isAddress(trimmed, { strict: false })) {
       setToken(null)
+      setLoading(false)
+      setError(null)
       return
     }
-    const address = getAddress(query)
+    let address: `0x${string}`
+    try {
+      address = getAddress(trimmed.toLowerCase() as `0x${string}`)
+    } catch {
+      setToken(null)
+      setLoading(false)
+      setError('That value is not a valid token address.')
+      return
+    }
+    const client = wagmiClient ?? fallbackPublicClient(chainId)
+    if (!client) {
+      setToken(null)
+      setLoading(false)
+      setError('No RPC is available to read that token on this network.')
+      return
+    }
     let cancelled = false
     setLoading(true)
+    setError(null)
     Promise.all([
       client.readContract({ address, abi: ERC20_ABI, functionName: 'symbol' }),
       client.readContract({ address, abi: ERC20_ABI, functionName: 'name' }),
@@ -124,14 +156,16 @@ export function useImportedToken(query: string, chainId: number) {
         setToken({
           chainId,
           address,
-          symbol,
-          name,
-          decimals,
+          symbol: String(symbol),
+          name: String(name),
+          decimals: Number(decimals),
           source: 'imported'
         })
       })
       .catch(() => {
-        if (!cancelled) setToken(null)
+        if (cancelled) return
+        setToken(null)
+        setError('Could not read ERC-20 name, symbol, and decimals for that address.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -139,7 +173,7 @@ export function useImportedToken(query: string, chainId: number) {
     return () => {
       cancelled = true
     }
-  }, [client, query, chainId])
+  }, [wagmiClient, query, chainId])
 
-  return { token, loading }
+  return { token, loading, error }
 }

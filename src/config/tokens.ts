@@ -77,8 +77,15 @@ export const USDC = new Token(PULSECHAIN_ID, '0x15D38573d2feeb82e7ad5187aB8c1D52
 export const USDT = new Token(PULSECHAIN_ID, '0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f', 6, 'USDT', 'Tether USD from Ethereum')
 export const WETH = new Token(PULSECHAIN_ID, '0x02DcdD04e3F455D838cd1249292C58f3B79e3C3C', 18, 'WETH', 'Wrapped Ether from Ethereum')
 export const WBTC = new Token(PULSECHAIN_ID, '0xb17D901469B9208B17d916112988A3FeD19b5cA1', 8, 'WBTC', 'Wrapped Bitcoin from Ethereum')
-/** PulseChain ERC-20 0xE1e76f1f70b7D95c024a9B2239608c36BdE35356 — decimals()=18, name()=Youll Buy Any Coin (2026-09-22). */
-export const YBAC = new Token(PULSECHAIN_ID, '0xE1e76f1f70b7D95c024a9B2239608c36BdE35356', 18, 'YBAC', 'Youll Buy Any Coin')
+/**
+ * Product YBAC on PulseChain (chainId 369).
+ * ERC-20 0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4 — decimals()=18, symbol()=YBAC, name()=Youll Buy Any Coin.
+ * PulseX V2 WPLS/YBAC pair 0x0eD8A8565e89f0bf6ecec19d6a8b333a29a80374 (factory 0x29eA7545DEf87022BAdc76323F373EA1e707C523).
+ * Verified 2026-09-22. Address is EIP-55; the same account as 0x78706Ccf8c2F47e18d28964dE3686e4FE31de2c4.
+ */
+export const YBAC_ADDRESS = '0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4' as const
+export const YBAC_PULSEX_V2_PAIR = '0x0eD8A8565e89f0bf6ecec19d6a8b333a29a80374' as const
+export const YBAC = new Token(PULSECHAIN_ID, YBAC_ADDRESS, 18, 'YBAC', 'Youll Buy Any Coin')
 
 export const CURATED_TOKENS: ListedToken[] = [
   NATIVE_LISTED,

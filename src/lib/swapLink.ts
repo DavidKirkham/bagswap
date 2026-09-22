@@ -27,8 +27,13 @@ export function resolveListedToken(
   ) {
     return nativeListed(network)
   }
-  if (isAddress(raw)) {
-    const address = getAddress(raw).toLowerCase()
+  if (isAddress(raw, { strict: false })) {
+    let address: string
+    try {
+      address = getAddress(raw.toLowerCase() as `0x${string}`).toLowerCase()
+    } catch {
+      return null
+    }
     const listed = tokens.find((token) => !token.isNative && token.address.toLowerCase() === address)
     if (listed) return listed
     if (network.id === PULSECHAIN_ID && address === YBAC.address.toLowerCase()) return curatedYbac()

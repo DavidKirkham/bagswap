@@ -59,7 +59,7 @@ VITE_FEE_BPS=30
 - **Market swaps (PulseX + LI.FI):** 30 bps of **input** is skimmed, then the remainder is swapped. The quote uses the net amount so the UI is not lying about output.
 - **Split of that 30 bps (app-level, sequential — no deployed splitter contract yet):**
   - **50% treasury** → `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` (`transfer` / native send).
-  - **50% buy & burn YBAC** → swap the fee token to YBAC (`0xE1e76f1f70b7D95c024a9B2239608c36BdE35356`) on the best PulseChain venue with router `to` = `0x000000000000000000000000000000000000dEaD`. If the fee token *is* YBAC, that half is transferred directly to the dead address (no self-swap).
+  - **50% buy & burn YBAC** → swap the fee token to YBAC (`0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4`) on the best PulseChain venue with router `to` = `0x000000000000000000000000000000000000dEaD`. If the fee token *is* YBAC, that half is transferred directly to the dead address (no self-swap). PulseX V2 WPLS/YBAC pair: `0x0eD8A8565e89f0bf6ecec19d6a8b333a29a80374`.
   - **No YBAC route** (no pool, not PulseChain, or the burn swap would revert): that half is sent to treasury instead and the UI/activity log warns. Swaps are not bricked.
 - The steps are **not atomic** unless the wallet batches them (EIP-5792). If the treasury transfer succeeds and a later step is rejected, that half has already been sent.
 - The UI **cannot** change the recipient or burn address. Missing/invalid env **fails closed** (fee off) instead of sending to a random address.
@@ -69,14 +69,14 @@ VITE_FEE_BPS=30
 ### Verify a YBAC burn on PulseScan
 
 1. Open the fee buy-and-burn (or direct-burn) transaction on [scan.pulsechain.com](https://scan.pulsechain.com).
-2. Token transfers: look for **YBAC** `0xE1e76f1f70b7D95c024a9B2239608c36BdE35356` **to** `0x000000000000000000000000000000000000dEaD`.
+2. Token transfers: look for **YBAC** `0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4` **to** `0x000000000000000000000000000000000000dEaD`.
 3. Direct burns (when you pay the fee in YBAC) are a single ERC-20 `transfer` to that dead address. Buy-and-burns are a router swap whose `to` is the dead address (YBAC never sits in the trader’s wallet).
 4. The dead wallet’s YBAC balance on PulseScan is the cumulative burn (plus anyone else’s sends to `dEaD`).
 
 Featured landing pair / share URL:
 
 ```
-https://bagswap.me/swap?chain=369&from=PLS&to=0xE1e76f1f70b7D95c024a9B2239608c36BdE35356
+https://bagswap.me/swap?chain=369&from=PLS&to=0x78706cCf8C2f47E18D28964DE3686e4FE31de2C4
 ```
 
 `from` / `to` also accept `input` / `output`. `from=PLS` (or `NATIVE`) selects Pulse; `to` may be the YBAC contract or the symbol `YBAC`.

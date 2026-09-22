@@ -6,12 +6,32 @@ import { TokenLogo } from '@/components/TokenLogo'
 import { getFeeConfig, feePercentLabel, feePolicyLabel, YBAC_BURN_ADDRESS } from '@/config/fees'
 import { NETWORKS, SWAP_BACKEND_COUNTS } from '@/config/networks'
 import { SITE, truncAddress } from '@/config/site'
-import { NATIVE_LISTED } from '@/config/tokens'
+import { NATIVE_LISTED, YBAC_PULSEX_V2_PAIR } from '@/config/tokens'
 import { formatUsd, formatUsdPrice } from '@/lib/format'
 import { SWAP_PLS_YBAC_PATH, curatedYbac } from '@/lib/swapLink'
 
 type ReleaseAsset = { name: string; browser_download_url: string }
 type ReleaseInfo = { tag: string; htmlUrl: string; setup?: string; portable?: string }
+
+type DexPair = {
+  chainId?: string
+  pairAddress?: string
+  baseToken?: { address?: string }
+  quoteToken?: { address?: string }
+  priceUsd?: string
+  priceNative?: string
+  liquidity?: { usd?: number }
+}
+
+function ybacUsdPrice(pair: DexPair, ybac: string): number | null {
+  const base = pair.baseToken?.address?.toLowerCase()
+  const quote = pair.quoteToken?.address?.toLowerCase()
+  const usd = Number(pair.priceUsd)
+  if (base === ybac && Number.isFinite(usd) && usd > 0) return usd
+  const native = Number(pair.priceNative)
+  if (quote === ybac && Number.isFinite(usd) && usd > 0 && Number.isFinite(native) && native > 0) return usd / native
+  return null
+}
 
 const FALLBACK: ReleaseInfo = {
   tag: SITE.releaseTag,
@@ -54,16 +74,22 @@ export function LandingPage() {
     let cancelled = false
     fetch(`https://api.dexscreener.com/latest/dex/tokens/${SITE.ybac}`)
       .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((json: { pairs?: Array<{ chainId?: string; baseToken?: { address?: string }; priceUsd?: string; liquidity?: { usd?: number } }> }) => {
+      .then((json: { pairs?: DexPair[] }) => {
         if (cancelled) return
         const wanted = SITE.ybac.toLowerCase()
-        const pairs = (json.pairs ?? []).filter(
-          (pair) => pair.chainId === 'pulsechain' && pair.baseToken?.address?.toLowerCase() === wanted
-        )
-        const best = pairs.slice().sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0]
-        const price = best?.priceUsd != null ? Number(best.priceUsd) : NaN
+        const featured = YBAC_PULSEX_V2_PAIR.toLowerCase()
+        const pairs = (json.pairs ?? []).filter((pair) => {
+          if (pair.chainId !== 'pulsechain') return false
+          const base = pair.baseToken?.address?.toLowerCase()
+          const quote = pair.quoteToken?.address?.toLowerCase()
+          return base === wanted || quote === wanted
+        })
+        const best =
+          pairs.find((pair) => pair.pairAddress?.toLowerCase() === featured) ??
+          pairs.slice().sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0]
+        const price = best ? ybacUsdPrice(best, wanted) : null
         setYbacSpot({
-          priceUsd: Number.isFinite(price) && price > 0 ? price : null,
+          priceUsd: price,
           liquidityUsd: best?.liquidity?.usd && best.liquidity.usd > 0 ? best.liquidity.usd : null
         })
       })
@@ -151,7 +177,7 @@ export function LandingPage() {
             </div>
             <div>
               <h2>PLS / YBAC</h2>
-              <p className="pair-meta">PulseChain · native PLS in, YBAC out</p>
+              <p className="pair-meta">PulseChain · PulseX V2 PLS/YBAC · native PLS in, YBAC out</p>
             </div>
           </div>
           <p className="blurb">
@@ -181,7 +207,7 @@ export function LandingPage() {
             </div>
           </dl>
           {ybacSpot && ybacSpot.priceUsd == null ? (
-            <p className="fine">No DexScreener pool with YBAC as base yet. The trade CTA still opens PLS → YBAC on PulseChain.</p>
+            <p className="fine">No DexScreener price for this PLS/YBAC pool yet. The trade CTA still opens PLS → YBAC on PulseChain.</p>
           ) : null}
           <div className="hero-actions">
             <Link className="cta big" to={SWAP_PLS_YBAC_PATH}>

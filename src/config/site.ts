@@ -1,3 +1,5 @@
+import { YBAC_ADDRESS } from './tokens'
+
 export const SITE = {
   name: 'BagSwap',
   origin: 'https://bagswap.me',
@@ -8,7 +10,8 @@ export const SITE = {
   releaseTag: 'v1.0.1',
   feeRecipient: '0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5' as const,
   feeBurn: '0x000000000000000000000000000000000000dEaD' as const,
-  ybac: '0xE1e76f1f70b7D95c024a9B2239608c36BdE35356' as const,
+  /** Product YBAC (`YBAC_ADDRESS`). Landing, DexScreener, and PulseScan links read this. */
+  ybac: YBAC_ADDRESS,
   feeBps: 30
 }
 
