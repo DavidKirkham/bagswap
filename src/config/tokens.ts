@@ -98,8 +98,7 @@ export const CURATED_TOKENS: ListedToken[] = [
     symbol: 'YBAC',
     name: 'Youll Buy Any Coin',
     decimals: 18,
-    // Placeholder bag/YBAC mark. Swap public/ybac.svg for official art later.
-    logoURI: '/ybac.svg',
+    logoURI: '/tokens/ybac.png',
     source: 'curated'
   }
 ]

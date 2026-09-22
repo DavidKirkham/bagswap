@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="YBAC">
-  <!-- Placeholder logo. Replace public/ybac.svg with official art when available. -->
-  <circle cx="32" cy="32" r="30" fill="#22D3EE"/>
-  <path d="M20 24h24l-2 22.4A4 4 0 0 1 38.04 50H25.96A4 4 0 0 1 22 46.4L20 24Z" fill="#0B1220"/>
-  <path d="M26 24c0-5 2.8-8.5 6-8.5s6 3.5 6 8.5" fill="none" stroke="#0B1220" stroke-width="2.6" stroke-linecap="round"/>
-  <text x="32" y="42" text-anchor="middle" font-size="11" font-family="Segoe UI, Helvetica, sans-serif" font-weight="700" fill="#22D3EE">YB</text>
-</svg>
