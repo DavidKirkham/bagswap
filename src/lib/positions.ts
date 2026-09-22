@@ -11,6 +11,7 @@ import { FACTORY_ABI, PAIR_ABI } from '@/config/abis'
 import { PULSECHAIN_ID, WPLS_ADDRESS } from '@/config/chain'
 import { getNetwork } from '@/config/networks'
 import {
+  BASES_TO_CHECK_TRADES_AGAINST,
   CURATED_TOKENS,
   isNativeListed,
   wrappedListed,
@@ -81,6 +82,16 @@ export function candidatePoolTokens(listed: ListedToken[]): ListedToken[] {
     }
   }
   CURATED_TOKENS.forEach(put)
+  BASES_TO_CHECK_TRADES_AGAINST.forEach((token) =>
+    put({
+      chainId: PULSECHAIN_ID,
+      address: token.address,
+      symbol: token.symbol ?? 'TOKEN',
+      name: token.name ?? token.symbol ?? 'Token',
+      decimals: token.decimals,
+      source: 'curated'
+    })
+  )
   listed.forEach(put)
   const ordered = [...map.values()]
   const wpls = ordered.find((token) => isWplsAddress(token.address))
