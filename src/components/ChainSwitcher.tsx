@@ -134,28 +134,28 @@ export function ChainSwitcher() {
       <style>{`
         .chain-btn {
           display: flex; align-items: center; gap: 8px;
-          border: 1px solid var(--line-dark); background: transparent; color: var(--text-cream);
+          border: 1px solid var(--line); background: transparent; color: var(--text);
           border-radius: 999px; padding: 8px 12px; font-weight: 600;
         }
         .chain-btn small { color: var(--text-dim); font-weight: 500; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
         .chain-modal { width: min(460px, calc(100% - 32px)); max-height: min(80vh, 640px); display: flex; flex-direction: column; gap: 12px; padding: 20px; }
-        .chain-modal input { border: 1px solid var(--line-kraft); border-radius: 12px; padding: 10px 12px; background: var(--kraft-strong); }
+        .chain-modal input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); color: var(--text); }
         .chain-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
         .chain-list button {
           display: flex; justify-content: space-between; align-items: center; gap: 8px;
           border: 0; background: transparent; text-align: left; padding: 10px; border-radius: 12px; color: inherit;
         }
-        .chain-list button.on, .chain-list button:hover { background: rgba(26,18,12,0.06); }
+        .chain-list button.on, .chain-list button:hover { background: var(--accent-soft); }
         .chain-list strong, .chain-list em { display: block; }
-        .chain-list em { font-style: normal; font-size: 12px; color: var(--kraft-ink); opacity: 0.7; }
+        .chain-list em { font-style: normal; font-size: 12px; color: var(--text-muted); opacity: 0.9; }
         .row-actions { display: flex; align-items: center; gap: 8px; }
-        .add { font-size: 12px; font-weight: 700; color: var(--amber-pressed); }
-        .star { border: 0; background: transparent; color: #c4b09a; }
-        .star.lit { color: var(--amber-pressed); }
-        .hint { margin: 0; font-size: 13px; color: var(--kraft-ink); }
+        .add { font-size: 12px; font-weight: 700; color: var(--accent); }
+        .star { border: 0; background: transparent; color: var(--text-dim); }
+        .star.lit { color: var(--accent); }
+        .hint { margin: 0; font-size: 13px; color: var(--text-muted); }
         .err { color: var(--danger); font-size: 13px; }
-        .close { border: 1px solid var(--line-kraft); background: white; border-radius: 12px; padding: 10px; }
+        .close { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 10px; }
       `}</style>
     </>
   )

@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="30" fill="#F5A524"/>
-  <text x="32" y="40" text-anchor="middle" font-size="22" font-family="Georgia, serif" fill="#0F0B08">PLS</text>
+  <circle cx="32" cy="32" r="30" fill="#22D3EE"/>
+  <text x="32" y="40" text-anchor="middle" font-size="22" font-family="Segoe UI, Helvetica, sans-serif" fill="#0B1220">PLS</text>
 </svg>

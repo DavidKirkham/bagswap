@@ -332,23 +332,23 @@ export function LimitForm({
         .limit-form { display: grid; gap: 10px; }
         .flip {
           width: 42px; height: 42px; margin: -8px auto; border: 0; border-radius: 50%;
-          background: var(--bg-espresso); color: var(--kraft);
+          background: var(--surface-2); color: var(--accent); border: 1px solid var(--line);
         }
-        .price-field, .expiry label { display: grid; gap: 6px; color: var(--kraft-ink); font-size: 13px; }
-        .price-field div { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.42); border-radius: 16px; padding: 10px 12px; }
-        .price-field input, .expiry input { border: 0; background: transparent; font-size: 22px; flex: 1; min-width: 0; }
-        .linkish { border: 0; background: transparent; color: var(--amber-pressed); font-weight: 700; text-align: left; }
+        .price-field, .expiry label { display: grid; gap: 6px; color: var(--text-muted); font-size: 13px; }
+        .price-field div { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+        .price-field input, .expiry input { border: 0; background: transparent; font-size: 22px; flex: 1; min-width: 0; color: var(--text); }
+        .linkish { border: 0; background: transparent; color: var(--accent); font-weight: 700; text-align: left; }
         .expiry { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .expiry button, .swap-go {
-          border: 0; border-radius: 999px; padding: 8px 12px; background: rgba(26,18,12,0.08);
+          border: 0; border-radius: 999px; padding: 8px 12px; background: var(--surface-2); color: var(--text-muted);
         }
-        .expiry button.on { background: var(--bg-espresso); color: var(--kraft); }
-        .swap-go { width: 100%; margin-top: 8px; border-radius: 16px; padding: 16px; background: var(--amber); font-size: 18px; font-weight: 700; }
+        .expiry button.on { background: var(--accent); color: var(--on-accent); }
+        .swap-go { width: 100%; margin-top: 8px; border-radius: 16px; padding: 16px; background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700; }
         .swap-go:disabled { opacity: 0.55; }
         .summary { display: grid; gap: 8px; margin: 8px 0; }
         .summary div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
-        .warn { background: var(--danger-soft); color: var(--kraft-ink); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
-        .warn.muted { background: rgba(26,18,12,0.06); }
+        .warn { background: var(--danger-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+        .warn.muted { background: var(--surface-2); }
         .tiny { font-size: 12px; }
       `}</style>
     </div>

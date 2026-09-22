@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
+import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { SiteFooter } from './components/SiteFooter'
 import { WrongNetworkBanner } from './components/WrongNetworkBanner'
 import { isFileProtocol } from './components/AppRouter'
@@ -33,7 +34,9 @@ function DexShell() {
       <Header />
       <WrongNetworkBanner />
       <main className="page">
-        <Outlet />
+        <RouteErrorBoundary>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
       <SiteFooter compact />
     </div>

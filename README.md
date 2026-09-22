@@ -1,8 +1,25 @@
 # BagSwap
 
-BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Espresso / kraft / amber branding. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
+BagSwap is a **browser-first, multi-chain AMM DEX** (web + Electron) with **PulseChain (369) as a first-class network**. PulseChain swaps are **PulseX V2-compatible** (verified constant-product router/factory). Other EVMs use an aggregator when a verified backend exists. Navy / teal visual identity. Independent software — not affiliated with PulseX, PulseChain, LI.FI, or Switch.
 
 **Nothing is unhackable.** This software is **unaudited**. Use at your own risk. See [SECURITY.md](./SECURITY.md).
+
+## Visual identity
+
+Theme tokens live in `src/styles/tokens.css` (landing, DEX, and Electron chrome all consume them):
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` / `--bg-deep` | `#0b1220` / `#080e18` | Page background |
+| `--surface` / `--surface-2` | `#151c2c` / `#1c2438` | Cards / elevated panels |
+| `--line` | `#2a3548` | Borders |
+| `--text` / `--text-muted` | `#f8fafc` / `#94a3b8` | Primary / secondary copy |
+| `--accent` / `--accent-strong` | `#22d3ee` / `#06b6d4` | CTAs, active tabs, links, focus |
+| `--on-accent` | `#082f49` | Text on teal/rose (WCAG AA) |
+| `--violet` | `#818cf8` | Sparse highlights / charts |
+| `--success` / `--danger` | `#34d399` / `#fb7185` | Positive / price-impact |
+
+BagSwap wordmark + bag icon stay; the bag is recolored teal.
 
 ## What this is
 

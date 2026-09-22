@@ -487,20 +487,21 @@ export function SwapCard({
       <style>{`
         .swap-card header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
         .swap-card h1 { margin: 0; font-family: var(--font-display); font-size: 40px; }
-        .swap-card header p { margin: 6px 0 0; color: var(--kraft-ink); opacity: 0.75; }
+        .swap-card header p { margin: 6px 0 0; color: var(--text-muted); opacity: 0.75; }
         .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-        .tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(26,18,12,0.08); }
-        .tabs button.on { background: var(--bg-espresso); color: var(--kraft); }
+        .tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--surface-2); color: var(--text-muted); }
+        .tabs button.on { background: var(--accent); color: var(--on-accent); }
         .flip {
           width: 42px; height: 42px; margin: -8px auto; border: 0; border-radius: 50%;
-          background: var(--bg-espresso); color: var(--kraft); position: relative; z-index: 1;
+          background: var(--surface-2); color: var(--accent); position: relative; z-index: 1;
+          border: 1px solid var(--line);
         }
         .swap-go {
           width: 100%; margin-top: 16px; border: 0; border-radius: 16px; padding: 16px;
-          background: var(--amber); color: var(--ink); font-size: 18px; font-weight: 700;
+          background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700;
         }
         .swap-go:disabled { opacity: 0.55; cursor: not-allowed; }
-        .fee-line, .status { color: var(--kraft-ink); font-size: 13px; }
+        .fee-line, .status { color: var(--text-muted); font-size: 13px; }
         .warn { background: var(--danger-soft); padding: 12px; border-radius: 12px; }
       `}</style>
     </section>

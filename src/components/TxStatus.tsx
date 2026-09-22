@@ -24,7 +24,7 @@ export function TxStatus({
         </>
       ) : null}
       <style>{`
-        .tx-status { color: var(--kraft-ink); font-size: 13px; word-break: break-word; }
+        .tx-status { color: var(--text-muted); font-size: 13px; word-break: break-word; }
         .tx-status.err { color: var(--danger); }
       `}</style>
     </p>

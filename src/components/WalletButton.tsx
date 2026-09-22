@@ -79,8 +79,8 @@ export function WalletButton() {
       ) : null}
       <style>{`
         .cta {
-          background: var(--amber);
-          color: var(--ink);
+          background: var(--accent);
+          color: var(--on-accent);
           border: 0;
           border-radius: 999px;
           padding: 10px 16px;
@@ -88,14 +88,14 @@ export function WalletButton() {
         }
         .cta.ghost {
           background: transparent;
-          color: var(--text-cream);
-          border: 1px solid var(--line-dark);
+          color: var(--text);
+          border: 1px solid var(--line);
         }
-        .cta.warn { background: var(--danger); color: white; }
+        .cta.warn { background: var(--danger); color: var(--on-accent); }
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(9, 7, 5, 0.72);
+          background: rgba(8, 14, 24, 0.78);
           display: grid;
           place-items: center;
           z-index: 50;
@@ -104,8 +104,9 @@ export function WalletButton() {
         .modal h2 { margin: 0 0 8px; font-family: var(--font-display); }
         .options { display: grid; gap: 8px; margin: 16px 0; }
         .options button, .close {
-          border: 1px solid var(--line-kraft);
-          background: white;
+          border: 1px solid var(--line);
+          background: var(--surface-2);
+          color: var(--text);
           border-radius: 12px;
           padding: 12px;
         }

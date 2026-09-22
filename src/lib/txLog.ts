@@ -8,8 +8,16 @@ export type LocalTx = {
 const KEY = 'bagswap.activity'
 const listeners = new Set<() => void>()
 
-function read(): LocalTx[] {
+/**
+ * React `useSyncExternalStore` requires getSnapshot to return a *stable*
+ * reference when data has not changed. Returning `[]` or `parsed.slice()` on
+ * every call makes Object.is fail and triggers error #185 (max update depth).
+ */
+let snapshot: LocalTx[] = []
+
+function hydrate(): LocalTx[] {
   try {
+    if (typeof localStorage === 'undefined') return []
     const raw = localStorage.getItem(KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as LocalTx[]
@@ -19,17 +27,25 @@ function read(): LocalTx[] {
   }
 }
 
+snapshot = hydrate()
+
 export function listLocalTx(): LocalTx[] {
-  return read()
+  return snapshot
 }
 
 export function recordLocalTx(entry: LocalTx) {
-  const next = [entry, ...read().filter((item) => item.hash !== entry.hash)].slice(0, 40)
-  localStorage.setItem(KEY, JSON.stringify(next))
+  snapshot = [entry, ...snapshot.filter((item) => item.hash !== entry.hash)].slice(0, 40)
+  try {
+    localStorage.setItem(KEY, JSON.stringify(snapshot))
+  } catch {
+    /* quota / private mode */
+  }
   listeners.forEach((listener) => listener())
 }
 
 export function subscribeTxLog(listener: () => void) {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }

@@ -124,10 +124,10 @@ export function OpenOrders({ tokens }: { tokens: ListedToken[] }) {
         .orders header { display: flex; justify-content: space-between; align-items: center; }
         .orders h3 { margin: 0; font-family: var(--font-display); }
         .orders ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
-        .orders li { display: flex; justify-content: space-between; gap: 12px; background: rgba(255,255,255,0.35); border-radius: 14px; padding: 12px; }
+        .orders li { display: flex; justify-content: space-between; gap: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
         .orders li span, .orders li strong { display: block; }
-        .orders li span { font-size: 12px; color: var(--kraft-ink); }
-        .orders select, .orders button { border: 1px solid var(--line-kraft); border-radius: 10px; padding: 8px 10px; background: white; }
+        .orders li span { font-size: 12px; color: var(--text-muted); }
+        .orders select, .orders button { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-3); color: var(--text); }
         .err { color: var(--danger); }
       `}</style>
     </section>

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0F0B08"/>
-  <rect x="72" y="72" width="1056" height="486" rx="36" fill="#F3E6D4"/>
-  <text x="130" y="250" font-size="86" font-family="Georgia, serif" fill="#0F0B08">BagSwap</text>
-  <text x="130" y="330" font-size="32" font-family="Georgia, serif" fill="#3A2A1C">Multi-chain DEX · PulseChain first</text>
-  <text x="130" y="390" font-size="24" font-family="Georgia, serif" fill="#3A2A1C">bagswap.me</text>
-  <circle cx="980" cy="250" r="78" fill="#F5A524"/>
-  <path d="M918 220h124l-10 132a16 16 0 0 1-16 14H944a16 16 0 0 1-16-14Z" fill="#0F0B08"/>
-  <path d="M948 220c0-28 14-46 32-46s32 18 32 46" fill="none" stroke="#0F0B08" stroke-width="10" stroke-linecap="round"/>
-  <path d="M962 268h36" stroke="#F5A524" stroke-width="10" stroke-linecap="round"/>
+  <rect width="1200" height="630" fill="#0B1220"/>
+  <rect x="72" y="72" width="1056" height="486" rx="36" fill="#151C2C" stroke="#2A3548"/>
+  <text x="130" y="250" font-size="86" font-family="Segoe UI, Helvetica, sans-serif" fill="#F8FAFC">BagSwap</text>
+  <text x="130" y="330" font-size="32" font-family="Segoe UI, Helvetica, sans-serif" fill="#94A3B8">Multi-chain DEX · PulseChain first</text>
+  <text x="130" y="390" font-size="24" font-family="Segoe UI, Helvetica, sans-serif" fill="#22D3EE">bagswap.me</text>
+  <circle cx="980" cy="250" r="78" fill="#22D3EE"/>
+  <path d="M918 220h124l-10 132a16 16 0 0 1-16 14H944a16 16 0 0 1-16-14Z" fill="#0B1220"/>
+  <path d="M948 220c0-28 14-46 32-46s32 18 32 46" fill="none" stroke="#0B1220" stroke-width="10" stroke-linecap="round"/>
+  <path d="M962 268h36" stroke="#22D3EE" stroke-width="10" stroke-linecap="round"/>
 </svg>

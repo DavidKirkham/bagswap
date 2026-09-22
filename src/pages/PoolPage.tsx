@@ -141,13 +141,17 @@ export function PoolPage() {
         <p>Slippage { (slippageBips / 100).toFixed(2) }% · deadline {deadlineMinutes} minutes</p>
       </aside>
       <style>{`
-        .pool-field { display: grid; gap: 8px; margin-bottom: 14px; color: var(--kraft-ink); }
-        .pool-field div { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,0.42); border-radius: 16px; padding: 10px; }
+        .pool-field { display: grid; gap: 8px; margin-bottom: 14px; color: var(--text-muted); }
+        .pool-field div { display: flex; gap: 10px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
         .pool-field button {
           display: flex; gap: 8px; align-items: center; border: 0; border-radius: 999px;
-          background: var(--bg-espresso); color: var(--kraft); padding: 8px 12px;
+          background: var(--surface-3); color: var(--text); padding: 8px 12px;
         }
-        .pool-field input { flex: 1; border: 0; background: transparent; font-size: 22px; min-width: 0; }
+        .pool-field input { flex: 1; border: 0; background: transparent; font-size: 22px; min-width: 0; color: var(--text); }
+        .swap-go {
+          width: 100%; border: 0; border-radius: 16px; padding: 16px;
+          background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700;
+        }
       `}</style>
     </div>
   )

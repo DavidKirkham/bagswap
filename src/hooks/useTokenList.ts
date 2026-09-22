@@ -41,13 +41,16 @@ export function useTokenList(chainId: number) {
                     (token) =>
                       (!token.chainId || token.chainId === chainId) &&
                       isAddress(token.address) &&
+                      token.address.toLowerCase() !== '0x0000000000000000000000000000000000000000' &&
                       token.symbol &&
-                      token.decimals != null
+                      token.decimals != null &&
+                      Number.isFinite(Number(token.decimals))
                   )
                   .map((token) => ({
                     ...token,
                     chainId,
                     address: getAddress(token.address),
+                    decimals: Number(token.decimals),
                     source: 'list' as const
                   }))
                   .slice(0, 400)

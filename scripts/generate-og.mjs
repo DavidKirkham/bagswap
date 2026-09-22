@@ -1,5 +1,5 @@
 /**
- * 1200×630 Open Graph image (espresso / kraft / amber).
+ * 1200×630 Open Graph image (navy / teal).
  * Usage: node scripts/generate-og.mjs
  */
 import { PNG } from 'pngjs'
@@ -79,30 +79,30 @@ function drawText(text, x, y, scale, color) {
   }
 }
 
-const espresso = [15, 11, 8]
-const amber = [245, 165, 36]
-const kraft = [243, 230, 212]
-const ink = [26, 18, 12]
-const muted = [58, 42, 28]
+const navy = [11, 18, 32]
+const teal = [34, 211, 238]
+const surface = [21, 28, 44]
+const ink = [248, 250, 252]
+const muted = [148, 163, 184]
 
-fillRect(0, 0, W, H, espresso)
-roundRect(72, 72, 1056, 486, 36, kraft)
+fillRect(0, 0, W, H, navy)
+roundRect(72, 72, 1056, 486, 36, surface)
 drawText('BAGSWAP', 130, 200, 10, ink)
 drawText('MULTI-CHAIN DEX', 130, 300, 5, muted)
-drawText('PULSECHAIN FIRST', 130, 360, 4, muted)
+drawText('PULSECHAIN FIRST', 130, 360, 4, teal)
 
-fillCircle(980, 250, 78, amber)
+fillCircle(980, 250, 78, teal)
 for (let y = 210; y < 360; y += 1) {
   const t = (y - 210) / 150
   const inset = Math.floor(12 * t)
-  fillRect(918 + inset, y, 1042 - inset, y + 1, espresso)
+  fillRect(918 + inset, y, 1042 - inset, y + 1, navy)
 }
 for (let x = 948; x <= 1012; x += 1) {
   const dx = x - 980
   const hy = 198 - Math.floor(Math.sqrt(Math.max(0, 52 * 52 - dx * dx)) * 0.55)
-  fillRect(x - 4, hy, x + 4, hy + 8, espresso)
+  fillRect(x - 4, hy, x + 4, hy + 8, navy)
 }
-fillRect(962, 268, 998, 280, amber)
+fillRect(962, 268, 998, 280, teal)
 
 const out = path.resolve('public/og.png')
 await new Promise((resolve, reject) => {

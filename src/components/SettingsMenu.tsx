@@ -73,24 +73,24 @@ export function SettingsMenu() {
       <style>{`
         .settings { position: relative; }
         .gear {
-          border: 1px solid var(--line-kraft); background: transparent; border-radius: 999px;
-          padding: 8px 14px; color: var(--kraft-ink);
+          border: 1px solid var(--line); background: transparent; border-radius: 999px;
+          padding: 8px 14px; color: var(--text-muted);
         }
         .panel {
           position: absolute; right: 0; top: calc(100% + 8px); width: 300px;
-          background: var(--kraft-strong); border-radius: 16px; padding: 14px;
-          box-shadow: var(--shadow-card); z-index: 8; display: grid; gap: 12px; color: var(--ink);
+          background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+          box-shadow: var(--shadow-card); z-index: 8; display: grid; gap: 12px; color: var(--text);
         }
         .panel label { display: grid; gap: 8px; font-size: 13px; }
         .pills { display: flex; gap: 6px; }
         .pills button, .pills input, .deadline input, .panel input[placeholder] {
-          border: 1px solid var(--line-kraft); border-radius: 10px; background: white; padding: 6px 8px;
+          border: 1px solid var(--line); border-radius: 10px; background: var(--surface-3); color: var(--text); padding: 6px 8px;
         }
-        .pills button.on { background: var(--amber); border-color: var(--amber); }
+        .pills button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
         .deadline { display: flex; align-items: center; gap: 8px; }
         .expert { display: flex; align-items: flex-start; gap: 8px; }
         .fee-readout { font-size: 12px; margin: 0; }
-        .fee-readout small, label small { display: block; color: var(--kraft-ink); opacity: 0.75; }
+        .fee-readout small, label small { display: block; color: var(--text-muted); opacity: 0.9; }
       `}</style>
     </div>
   )

@@ -171,7 +171,7 @@ export function MarketPanel({
       <style>{`
         .market { padding: 28px; min-height: 420px; }
         .market h2 { margin: 0; font-family: var(--font-display); font-size: 32px; }
-        .lede { color: var(--amber); margin: 6px 0 18px; }
+        .lede { color: var(--violet); margin: 6px 0 18px; }
         dl { display: grid; gap: 12px; margin: 0 0 16px; }
         dl div { display: flex; justify-content: space-between; gap: 16px; }
         dt { color: var(--text-muted); }
