@@ -11,6 +11,7 @@ import { useTokenList } from '@/hooks/useTokenList'
 import { useUsdPrices } from '@/hooks/useUsdPrices'
 import { shortenAddress } from '@/lib/currency'
 import { formatNativeValue, formatRawAmount, formatUsd, formatUsdPrice } from '@/lib/format'
+import { sumHoldingValues, valueHolding } from '@/lib/portfolioValue'
 import { pricingAddress } from '@/lib/prices'
 import { listLocalTx, subscribeTxLog } from '@/lib/txLog'
 
@@ -95,11 +96,11 @@ export function PortfolioPage() {
       if (hideSmall && balance < dustFloor(token.decimals)) return
       const key = pricingAddress(token, wrapped)
       const quote = key ? prices.data?.quotes.get(key) : undefined
-      const amount = Number(formatted)
       const priceUsd = quote?.usd ?? null
       const priceNative = quote?.native ?? null
-      const usd = priceUsd != null && Number.isFinite(amount) ? amount * priceUsd : null
-      const native = priceNative != null && Number.isFinite(amount) ? amount * priceNative : null
+      // `formatted` is only for the balance column. Valuing it with Number()
+      // drops holdings >= 1,000 (locale grouping) from the total.
+      const { usd, native } = valueHolding(balance, token.decimals, priceUsd, priceNative)
       out.push({ token, balance, formatted, usd, native, priceUsd, priceNative })
     }
 
@@ -145,32 +146,8 @@ export function PortfolioPage() {
   )
   const pricesLoading = Boolean(isConnected && prices.isFetching && !prices.data)
 
-  const usdTotal = useMemo(() => {
-    let total = 0
-    let priced = 0
-    let unpriced = 0
-    for (const row of rows) {
-      if (row.usd != null) {
-        total += row.usd
-        priced += 1
-      } else {
-        unpriced += 1
-      }
-    }
-    return { total, priced, unpriced, partial: priced > 0 && unpriced > 0 }
-  }, [rows])
-
-  const nativeTotal = useMemo(() => {
-    let total = 0
-    let priced = 0
-    for (const row of rows) {
-      if (row.native != null) {
-        total += row.native
-        priced += 1
-      }
-    }
-    return { total, priced }
-  }, [rows])
+  const usdTotal = useMemo(() => sumHoldingValues(rows.map((row) => row.usd)), [rows])
+  const nativeTotal = useMemo(() => sumHoldingValues(rows.map((row) => row.native)), [rows])
 
   const headerValue =
     usdTotal.priced > 0
