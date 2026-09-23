@@ -6,6 +6,8 @@ export function CurrencyField({
   token,
   value,
   balance,
+  balanceLoading,
+  balancePlaceholder,
   onChange,
   onPick,
   onMax,
@@ -15,19 +17,23 @@ export function CurrencyField({
   token: ListedToken
   value: string
   balance?: string
+  balanceLoading?: boolean
+  balancePlaceholder?: string
   onChange?: (value: string) => void
   onPick: () => void
   onMax?: () => void
   readOnly?: boolean
 }) {
+  const balanceText = balanceLoading ? '…' : balance != null ? Number(balance).toPrecision(6) : balancePlaceholder
+
   return (
     <div className="field">
       <div className="field-top">
         <span>{label}</span>
-        {balance != null ? (
-          <span>
-            Balance {Number(balance).toPrecision(6)}
-            {onMax ? (
+        {balanceText != null ? (
+          <span className={balanceLoading ? 'bal-loading' : undefined} aria-live="polite" aria-busy={balanceLoading || undefined}>
+            Balance {balanceText}
+            {!balanceLoading && balance != null && onMax ? (
               <button type="button" onClick={onMax}>
                 MAX
               </button>
@@ -71,6 +77,14 @@ export function CurrencyField({
           background: transparent;
           color: var(--accent-strong);
           font-weight: 700;
+        }
+        .field-top .bal-loading {
+          color: var(--text-dim);
+          animation: bal-pulse 1.15s ease-in-out infinite;
+        }
+        @keyframes bal-pulse {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 1; }
         }
         .field-row { display: flex; align-items: center; gap: 10px; }
         .token-btn {

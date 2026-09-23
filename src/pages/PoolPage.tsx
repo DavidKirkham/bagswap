@@ -1,7 +1,7 @@
-import { CurrencyAmount, Percent } from '@uniswap/sdk-core'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
+import { CurrencyField } from '@/components/CurrencyField'
 import { PositionAmounts, RemoveLiquidityModal } from '@/components/RemoveLiquidityModal'
 import { SettingsMenu } from '@/components/SettingsMenu'
 import { TokenLogo } from '@/components/TokenLogo'
@@ -11,16 +11,41 @@ import { WalletButton } from '@/components/WalletButton'
 import { ERC20_ABI, ROUTER_ABI } from '@/config/abis'
 import { PULSEX_V2 } from '@/config/chain'
 import { explorerAddressUrl } from '@/config/networks'
-import { CURATED_TOKENS, listedToToken, type ListedToken } from '@/config/tokens'
+import { CURATED_TOKENS, isNativeListed, listedToToken, type ListedToken } from '@/config/tokens'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { useLpPositions } from '@/hooks/useLpPositions'
 import { useSettings } from '@/hooks/useSettings'
+import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useTokenList } from '@/hooks/useTokenList'
 import { formatRawAmount, parseTypedAmount } from '@/lib/format'
+import {
+  formatExactUnits,
+  liquidityErrorMessage,
+  maxSpendable,
+  quoteAddLiquidity,
+  readWalletBalance,
+  slippageMin
+} from '@/lib/liquidity'
 import { displaySymbol, LP_SCAN_TOKEN_CAP, poolShareLabel, type LpPosition } from '@/lib/positions'
 import { simulateWrite } from '@/lib/simulate'
 import { deadlineTimestamp } from '@/lib/swap'
 import { recordLocalTx } from '@/lib/txLog'
+
+function liquidityBalance(
+  walletReady: boolean,
+  balance: { formatted: string; isLoading: boolean; isError: boolean },
+  onMax: () => void
+): {
+  balance?: string
+  balanceLoading?: boolean
+  balancePlaceholder?: string
+  onMax?: () => void
+} {
+  if (!walletReady) return { balancePlaceholder: '—' }
+  if (balance.isLoading) return { balanceLoading: true }
+  if (balance.isError) return { balancePlaceholder: 'unavailable' }
+  return { balance: balance.formatted, onMax }
+}
 
 export function PoolPage() {
   const tokens = useTokenList(369)
@@ -34,6 +59,8 @@ export function PoolPage() {
   const [tokenB, setTokenB] = useState<ListedToken>(CURATED_TOKENS[2])
   const [amountA, setAmountA] = useState('1')
   const [amountB, setAmountB] = useState('')
+  const [field, setField] = useState<'A' | 'B'>('A')
+  const [hint, setHint] = useState<{ tone: 'muted' | 'danger'; text: string } | null>(null)
   const [picking, setPicking] = useState<'A' | 'B' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -42,9 +69,51 @@ export function PoolPage() {
 
   const currencyA = listedToToken(tokenA)
   const currencyB = listedToToken(tokenB)
+  const balanceA = useCurrencyBalance(currencyA, 369)
+  const balanceB = useCurrencyBalance(currencyB, 369)
+  const walletReady = Boolean(isConnected && address)
+  const independentAmount = field === 'A' ? amountA : amountB
+
+  useEffect(() => {
+    if (!client) return
+    const decimals = field === 'A' ? tokenA.decimals : tokenB.decimals
+    const raw = parseTypedAmount(independentAmount, decimals)
+    if (!raw) {
+      setHint(null)
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      setHint({ tone: 'muted', text: 'Reading the PulseX V2 pool…' })
+      void quoteAddLiquidity(client, tokenA, tokenB, field, raw)
+        .then((quote) => {
+          if (cancelled) return
+          if (quote.mode === 'invalid') {
+            setHint({ tone: 'danger', text: quote.message })
+            return
+          }
+          if (quote.mode === 'empty') {
+            setHint({ tone: 'muted', text: 'No PulseX V2 pool yet. Enter both amounts to set the starting price.' })
+            return
+          }
+          const nextA = formatExactUnits(quote.amountA, tokenA.decimals)
+          const nextB = formatExactUnits(quote.amountB, tokenB.decimals)
+          if (field === 'A') setAmountB(nextB)
+          else setAmountA(nextA)
+          setHint({ tone: 'muted', text: 'The other amount matches the current pool price.' })
+        })
+        .catch(() => {
+          if (!cancelled) setHint({ tone: 'danger', text: 'Could not read the pool price. Enter both amounts manually.' })
+        })
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [client, tokenA, tokenB, field, independentAmount])
 
   async function approveIfNeeded(token: ListedToken, amount: bigint) {
-    if (!address || !client || token.isNative) return
+    if (!address || !client || isNativeListed(token)) return
     const allowance = await client.readContract({
       address: token.address as `0x${string}`,
       abi: ERC20_ABI,
@@ -59,7 +128,7 @@ export function PoolPage() {
       functionName: 'approve',
       args: [PULSEX_V2.router, maxUint256]
     })
-    if (!sim.ok) throw new Error(`Approve would revert: ${sim.reason}`)
+    if (!sim.ok) throw new Error(sim.reason)
     const hash = await writeContractAsync({
       address: token.address as `0x${string}`,
       abi: ERC20_ABI,
@@ -77,35 +146,54 @@ export function PoolPage() {
       setError('Switch wallet to PulseChain (369) first.')
       return
     }
-    const rawA = parseTypedAmount(amountA, tokenA.decimals)
-    const rawB = parseTypedAmount(amountB, tokenB.decimals)
-    if (!rawA || !rawB) {
-      setError('Enter both amounts.')
-      return
-    }
-    const slip = new Percent(slippageBips, 10_000)
-    const minA = BigInt(
-      CurrencyAmount.fromRawAmount(currencyA, rawA.toString())
-        .multiply(new Percent(1).subtract(slip))
-        .quotient.toString()
-    )
-    const minB = BigInt(
-      CurrencyAmount.fromRawAmount(currencyB, rawB.toString())
-        .multiply(new Percent(1).subtract(slip))
-        .quotient.toString()
-    )
-    const deadline = deadlineTimestamp(deadlineMinutes)
-
     try {
       setError(null)
       setStatus(null)
       setTxHash(null)
-      if (tokenA.isNative || tokenB.isNative) {
-        const token = tokenA.isNative ? tokenB : tokenA
-        const tokenAmount = tokenA.isNative ? rawB : rawA
-        const ethAmount = tokenA.isNative ? rawA : rawB
-        const tokenMin = tokenA.isNative ? minB : minA
-        const ethMin = tokenA.isNative ? minA : minB
+      const typed = parseTypedAmount(independentAmount, field === 'A' ? tokenA.decimals : tokenB.decimals)
+      if (!typed) throw new Error('Enter an amount.')
+      const quote = await quoteAddLiquidity(client, tokenA, tokenB, field, typed)
+      if (quote.mode === 'invalid') throw new Error(quote.message)
+      let rawA: bigint
+      let rawB: bigint
+      if (quote.mode === 'priced') {
+        rawA = quote.amountA
+        rawB = quote.amountB
+        setAmountA(formatExactUnits(rawA, tokenA.decimals))
+        setAmountB(formatExactUnits(rawB, tokenB.decimals))
+      } else {
+        const otherTyped = parseTypedAmount(field === 'A' ? amountB : amountA, field === 'A' ? tokenB.decimals : tokenA.decimals)
+        if (!otherTyped) throw new Error('No PulseX V2 pool yet. Enter both amounts to set the starting price.')
+        rawA = field === 'A' ? typed : otherTyped
+        rawB = field === 'A' ? otherTyped : typed
+      }
+      if (rawA === 0n || rawB === 0n) throw new Error('Enter an amount greater than 0.')
+
+      const balanceOfA = await readWalletBalance(client, tokenA, address)
+      const balanceOfB = await readWalletBalance(client, tokenB, address)
+      if (balanceOfA < rawA) {
+        throw new Error(
+          `Not enough ${tokenA.symbol}. This wallet has ${formatExactUnits(balanceOfA, tokenA.decimals)} ${tokenA.symbol}.`
+        )
+      }
+      if (balanceOfB < rawB) {
+        throw new Error(
+          `Not enough ${tokenB.symbol}. This wallet has ${formatExactUnits(balanceOfB, tokenB.decimals)} ${tokenB.symbol}.`
+        )
+      }
+
+      const minA = slippageMin(rawA, slippageBips)
+      const minB = slippageMin(rawB, slippageBips)
+      const deadline = deadlineTimestamp(deadlineMinutes)
+      const nativeA = isNativeListed(tokenA)
+      const nativeB = isNativeListed(tokenB)
+
+      if (nativeA || nativeB) {
+        const token = nativeA ? tokenB : tokenA
+        const tokenAmount = nativeA ? rawB : rawA
+        const ethAmount = nativeA ? rawA : rawB
+        const tokenMin = nativeA ? minB : minA
+        const ethMin = nativeA ? minA : minB
         await approveIfNeeded(token, tokenAmount)
         const sim = await simulateWrite(client, {
           account: address,
@@ -115,7 +203,7 @@ export function PoolPage() {
           args: [token.address as `0x${string}`, tokenAmount, tokenMin, ethMin, address, deadline],
           value: ethAmount
         })
-        if (!sim.ok) throw new Error(`Add liquidity would revert: ${sim.reason}`)
+        if (!sim.ok) throw new Error(sim.reason)
         const hash = await writeContractAsync({
           address: PULSEX_V2.router,
           abi: ROUTER_ABI,
@@ -151,7 +239,7 @@ export function PoolPage() {
             deadline
           ]
         })
-        if (!sim.ok) throw new Error(`Add liquidity would revert: ${sim.reason}`)
+        if (!sim.ok) throw new Error(sim.reason)
         const hash = await writeContractAsync({
           address: PULSEX_V2.router,
           abi: ROUTER_ABI,
@@ -180,7 +268,7 @@ export function PoolPage() {
       setStatus('Liquidity added.')
       refetch()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transaction failed')
+      setError(liquidityErrorMessage(err))
       setStatus(null)
     }
   }
@@ -191,28 +279,41 @@ export function PoolPage() {
         <header>
           <div>
             <h1>Add liquidity</h1>
-            <p>PulseX V2 on PulseChain (369). Router refunds unused amounts against pool reserves.</p>
+            <p>PulseX V2 on PulseChain (369). Amounts follow the pool price. Leftover tokens are refunded within slippage.</p>
           </div>
           <SettingsMenu />
         </header>
-        <label className="pool-field">
-          Token A
-          <div>
-            <button type="button" onClick={() => setPicking('A')}>
-              <TokenLogo token={tokenA} /> {tokenA.symbol}
-            </button>
-            <input value={amountA} onChange={(event) => setAmountA(event.target.value.replace(/[^0-9.]/g, ''))} />
-          </div>
-        </label>
-        <label className="pool-field">
-          Token B
-          <div>
-            <button type="button" onClick={() => setPicking('B')}>
-              <TokenLogo token={tokenB} /> {tokenB.symbol}
-            </button>
-            <input value={amountB} onChange={(event) => setAmountB(event.target.value.replace(/[^0-9.]/g, ''))} />
-          </div>
-        </label>
+        <div className="pool-amounts">
+          <CurrencyField
+            label="Token A"
+            token={tokenA}
+            value={amountA}
+            {...liquidityBalance(walletReady, balanceA, () => {
+              setField('A')
+              setAmountA(formatExactUnits(maxSpendable(tokenA, balanceA.value), tokenA.decimals))
+            })}
+            onChange={(value) => {
+              setField('A')
+              setAmountA(value)
+            }}
+            onPick={() => setPicking('A')}
+          />
+          <CurrencyField
+            label="Token B"
+            token={tokenB}
+            value={amountB}
+            {...liquidityBalance(walletReady, balanceB, () => {
+              setField('B')
+              setAmountB(formatExactUnits(maxSpendable(tokenB, balanceB.value), tokenB.decimals))
+            })}
+            onChange={(value) => {
+              setField('B')
+              setAmountB(value)
+            }}
+            onPick={() => setPicking('B')}
+          />
+        </div>
+        {hint ? <p className={hint.tone === 'danger' ? 'pool-hint danger' : 'pool-hint'}>{hint.text}</p> : null}
         <button type="button" className="swap-go" disabled={!isConnected || isPending} onClick={() => void addLiquidity()}>
           {isConnected ? (isPending ? 'Check wallet…' : 'Supply') : 'Connect wallet to supply'}
         </button>
@@ -226,7 +327,12 @@ export function PoolPage() {
           selected={picking === 'A' ? tokenA : tokenB}
           chainId={369}
           onClose={() => setPicking(null)}
-          onSelect={(token) => (picking === 'A' ? setTokenA(token) : setTokenB(token))}
+          onSelect={(token) => {
+            if (picking === 'A') setTokenA(token)
+            else setTokenB(token)
+            if (field === 'A') setAmountB('')
+            else setAmountA('')
+          }}
         />
       </section>
 
@@ -296,13 +402,9 @@ export function PoolPage() {
         .pool-page h1, .positions h2 { font-family: var(--font-display); margin: 0; }
         .pool-page header, .positions header { margin-bottom: 16px; }
         .pool-page header p, .positions header p { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
-        .pool-field { display: grid; gap: 8px; margin-bottom: 14px; color: var(--text-muted); }
-        .pool-field div { display: flex; gap: 10px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
-        .pool-field button {
-          display: flex; gap: 8px; align-items: center; border: 0; border-radius: 999px;
-          background: var(--surface-3); color: var(--text); padding: 8px 12px;
-        }
-        .pool-field input { flex: 1; border: 0; background: transparent; font-size: 22px; min-width: 0; color: var(--text); }
+        .pool-amounts { display: grid; gap: 12px; margin-bottom: 10px; }
+        .pool-hint { margin: 0 0 14px; color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+        .pool-hint.danger { color: var(--danger); }
         .swap-go {
           width: 100%; border: 0; border-radius: 16px; padding: 16px;
           background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700;
