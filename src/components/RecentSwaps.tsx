@@ -30,18 +30,41 @@ export function RecentSwaps({ chainId, tokens }: { chainId: number; tokens: List
         </ul>
       )}
       <style>{`
-        .recent-swaps { padding: 18px 20px; margin-top: 16px; }
+        .recent-swaps { padding: 18px 20px; margin-top: 16px; min-width: 0; overflow: hidden; }
         .recent-swaps h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 20px; }
-        .recent-swaps .empty { margin: 0; color: var(--text-muted); font-size: 13px; }
+        .recent-swaps .empty { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
         .recent-swaps ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
         .recent-swaps li {
-          display: grid; grid-template-columns: 88px 1fr auto; gap: 10px; align-items: center;
-          font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line);
+          display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+          font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--line);
         }
         .recent-swaps li:last-child { border-bottom: 0; }
         .recent-swaps .when { color: var(--text-dim); font-variant-numeric: tabular-nums; }
-        .recent-swaps .pair { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .recent-swaps a { color: var(--accent); font-weight: 650; }
+        .recent-swaps .pair {
+          color: var(--text);
+          min-width: 0;
+          overflow-wrap: anywhere;
+          line-height: 1.35;
+        }
+        .recent-swaps a {
+          color: var(--accent);
+          font-weight: 650;
+          min-height: 40px;
+          display: inline-flex;
+          align-items: center;
+          padding: 4px 6px;
+        }
+        @media (max-width: 480px) {
+          .recent-swaps { padding: 14px; }
+          .recent-swaps li {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "when tx" "pair tx";
+            row-gap: 2px;
+          }
+          .recent-swaps .when { grid-area: when; }
+          .recent-swaps .pair { grid-area: pair; white-space: normal; }
+          .recent-swaps a { grid-area: tx; align-self: center; }
+        }
       `}</style>
     </aside>
   )

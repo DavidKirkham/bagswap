@@ -78,7 +78,9 @@ export function WalletButton() {
           border: 0;
           border-radius: 999px;
           padding: 10px 16px;
+          min-height: 44px;
           font-weight: 700;
+          white-space: nowrap;
         }
         button.cta.ghost {
           background: var(--surface-2);
@@ -89,12 +91,18 @@ export function WalletButton() {
         .modal-backdrop {
           position: fixed;
           inset: 0;
+          padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
           background: rgba(8, 14, 24, 0.78);
           display: grid;
           place-items: center;
           z-index: 50;
         }
-        .modal { width: min(400px, calc(100% - 32px)); padding: 22px; }
+        .modal {
+          width: min(400px, 100%);
+          max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+          overflow: auto;
+          padding: 22px;
+        }
         .modal h2 { margin: 0 0 8px; font-family: var(--font-display); }
         .options { display: grid; gap: 8px; margin: 16px 0; }
         .options button, .close {
@@ -102,10 +110,14 @@ export function WalletButton() {
           background: var(--surface-2);
           color: var(--text);
           border-radius: 12px;
-          padding: 12px;
+          padding: 14px;
+          min-height: 48px;
         }
-        .hint, .err { font-size: 13px; }
+        .hint, .err { font-size: 13px; overflow-wrap: anywhere; }
         .err { color: var(--danger); }
+        @media (max-width: 480px) {
+          button.cta { padding: 10px 12px; font-size: 13px; }
+        }
       `}</style>
     </>
   )

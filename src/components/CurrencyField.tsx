@@ -75,20 +75,27 @@ export function CurrencyField({
           border: 1px solid var(--line);
           border-radius: 18px;
           padding: 14px 16px 16px;
+          min-width: 0;
         }
         .field-top {
           display: flex;
           justify-content: space-between;
+          align-items: center;
+          gap: 8px;
           color: var(--text-muted);
           font-size: 13px;
           margin-bottom: 8px;
+          flex-wrap: wrap;
         }
+        .field-top > span { min-width: 0; }
         .field-top button {
           margin-left: 8px;
           border: 0;
           background: transparent;
           color: var(--accent-strong);
           font-weight: 700;
+          min-height: 32px;
+          padding: 4px 6px;
         }
         .field-top .bal-loading {
           color: var(--text-dim);
@@ -98,7 +105,7 @@ export function CurrencyField({
           0%, 100% { opacity: 0.4; }
           50% { opacity: 1; }
         }
-        .field-row { display: flex; align-items: center; gap: 10px; }
+        .field-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
         .token-btn {
           display: flex;
           align-items: center;
@@ -107,8 +114,11 @@ export function CurrencyField({
           background: var(--surface-3);
           color: var(--text);
           border-radius: 999px;
-          padding: 8px 12px;
+          padding: 10px 12px;
+          min-height: 44px;
           font-weight: 700;
+          flex: none;
+          max-width: 48%;
         }
         .field input {
           flex: 1;
@@ -118,6 +128,7 @@ export function CurrencyField({
           font-size: 28px;
           min-width: 0;
           color: var(--text);
+          min-height: 44px;
         }
         .field input:read-only { opacity: 0.85; }
         .field-fiat {
@@ -130,6 +141,11 @@ export function CurrencyField({
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+        }
+        @media (max-width: 480px) {
+          .field { padding: 12px; }
+          .field input { font-size: 22px; }
+          .token-btn { max-width: 52%; padding: 10px; }
         }
       `}</style>
     </div>

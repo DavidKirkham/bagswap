@@ -25,12 +25,19 @@ export function WrongNetworkBanner() {
           background: var(--danger-soft); color: var(--text);
           border-radius: 16px; padding: 12px 16px;
         }
-        .wrong-net p { margin: 0; flex: 1; }
+        .wrong-net p { margin: 0; flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
         .wrong-net button {
-          border: 0; border-radius: 999px; padding: 8px 14px;
+          border: 0; border-radius: 999px; padding: 10px 14px;
+          min-height: 44px;
           background: var(--danger); color: var(--on-accent); font-weight: 700;
         }
-        .err { color: var(--danger); font-size: 13px; }
+        .err { color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
+        @media (max-width: 720px) {
+          .wrong-net { width: min(1180px, calc(100% - 16px)); }
+        }
+        @media (max-width: 480px) {
+          .wrong-net { width: calc(100% - 12px); }
+        }
       `}</style>
     </div>
   )

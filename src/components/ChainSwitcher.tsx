@@ -72,7 +72,7 @@ export function ChainSwitcher() {
     <>
       <button type="button" className="chain-btn" onClick={() => setOpen(true)} title={`${network.name} (${network.id})`}>
         <span className="dot" />
-        {network.name}
+        <span className="chain-name">{network.name}</span>
         <small>{network.id}</small>
       </button>
       {open ? (
@@ -135,27 +135,52 @@ export function ChainSwitcher() {
         .chain-btn {
           display: flex; align-items: center; gap: 8px;
           border: 1px solid var(--line); background: transparent; color: var(--text);
-          border-radius: 999px; padding: 8px 12px; font-weight: 600;
+          border-radius: 999px; padding: 10px 12px; min-height: 44px; font-weight: 600;
+          max-width: min(180px, 42vw);
         }
-        .chain-btn small { color: var(--text-dim); font-weight: 500; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-        .chain-modal { width: min(460px, calc(100% - 32px)); max-height: min(80vh, 640px); display: flex; flex-direction: column; gap: 12px; padding: 20px; }
-        .chain-modal input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); color: var(--text); }
-        .chain-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+        .chain-btn .chain-name {
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+        }
+        .chain-btn small { color: var(--text-dim); font-weight: 500; flex: none; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+        .chain-modal {
+          width: min(460px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+          max-height: min(80dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px), 640px);
+          display: flex; flex-direction: column; gap: 12px; padding: 20px;
+        }
+        .chain-modal input {
+          border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+          min-height: 44px; background: var(--surface-2); color: var(--text);
+        }
+        .chain-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; -webkit-overflow-scrolling: touch; }
         .chain-list button {
           display: flex; justify-content: space-between; align-items: center; gap: 8px;
-          border: 0; background: transparent; text-align: left; padding: 10px; border-radius: 12px; color: inherit;
+          border: 0; background: transparent; text-align: left; padding: 12px; min-height: 52px;
+          border-radius: 12px; color: inherit;
         }
-        .chain-list button.on, .chain-list button:hover { background: var(--accent-soft); }
+        .chain-list button.on, .chain-list button:hover, .chain-list button:focus-visible { background: var(--accent-soft); }
         .chain-list strong, .chain-list em { display: block; }
-        .chain-list em { font-style: normal; font-size: 12px; color: var(--text-muted); opacity: 0.9; }
-        .row-actions { display: flex; align-items: center; gap: 8px; }
-        .add { font-size: 12px; font-weight: 700; color: var(--accent); }
-        .star { border: 0; background: transparent; color: var(--text-dim); }
+        .chain-list em { font-style: normal; font-size: 12px; color: var(--text-muted); opacity: 0.9; overflow-wrap: anywhere; }
+        .row-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+        .add {
+          font-size: 12px; font-weight: 700; color: var(--accent);
+          padding: 8px; min-height: 40px; display: inline-flex; align-items: center;
+        }
+        .star {
+          border: 0; background: transparent; color: var(--text-dim);
+          padding: 8px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
+        }
         .star.lit { color: var(--accent); }
-        .hint { margin: 0; font-size: 13px; color: var(--text-muted); }
-        .err { color: var(--danger); font-size: 13px; }
-        .close { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 10px; }
+        .hint { margin: 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+        .err { color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
+        .close {
+          border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+          border-radius: 12px; padding: 12px; min-height: 48px;
+        }
+        @media (max-width: 480px) {
+          .chain-btn { max-width: min(140px, 38vw); padding: 10px; }
+          .chain-btn small { display: none; }
+        }
       `}</style>
     </>
   )

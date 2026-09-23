@@ -784,42 +784,120 @@ export function SwapCard({
       ) : null}
 
       <style>{`
-        .swap-card header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
-        .swap-card h1 { margin: 0; font-family: var(--font-display); font-size: 40px; }
-        .swap-card header p { margin: 6px 0 0; color: var(--text-muted); opacity: 0.75; }
+        .swap-card {
+          padding: 22px 24px 24px;
+          min-width: 0;
+          overflow: hidden;
+        }
+        .swap-card header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 12px;
+          margin-bottom: 12px;
+          flex-wrap: wrap;
+        }
+        .swap-card header > div:first-child { min-width: 0; flex: 1 1 160px; }
+        .swap-card h1 { margin: 0; font-family: var(--font-display); font-size: 40px; line-height: 1.05; }
+        .swap-card header p {
+          margin: 6px 0 0;
+          color: var(--text-muted);
+          opacity: 0.75;
+          overflow-wrap: anywhere;
+        }
         .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-        .tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--surface-2); color: var(--text-muted); }
+        .tabs button {
+          border: 0;
+          border-radius: 999px;
+          padding: 10px 16px;
+          min-height: 40px;
+          background: var(--surface-2);
+          color: var(--text-muted);
+          font-weight: 650;
+        }
         .tabs button.on { background: var(--accent); color: var(--on-accent); }
         .flip {
-          width: 42px; height: 42px; margin: -8px auto; border: 0; border-radius: 50%;
+          width: 44px; height: 44px; margin: -8px auto; border-radius: 50%;
           background: var(--surface-2); color: var(--accent); position: relative; z-index: 1;
           border: 1px solid var(--line);
         }
         .swap-go {
           width: 100%; margin-top: 16px; border: 0; border-radius: 16px; padding: 16px;
+          min-height: 52px;
           background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700;
         }
         .swap-go:disabled { opacity: 0.55; cursor: not-allowed; }
-        .fee-line, .status { color: var(--text-muted); font-size: 13px; }
-        .fee-note { margin: 6px 0 0; color: var(--text-dim); font-size: 12px; }
+        .fee-line, .status {
+          color: var(--text-muted);
+          font-size: 13px;
+          line-height: 1.45;
+          overflow-wrap: anywhere;
+        }
+        .fee-note {
+          margin: 6px 0 0;
+          color: var(--text-dim);
+          font-size: 12px;
+          line-height: 1.45;
+          overflow-wrap: anywhere;
+        }
         .warn-inline { color: var(--danger); }
-        .warn { background: var(--danger-soft); padding: 12px; border-radius: 12px; }
-        .header-actions { display: flex; align-items: flex-start; gap: 8px; }
+        .warn {
+          background: var(--danger-soft);
+          padding: 12px;
+          border-radius: 12px;
+          overflow-wrap: anywhere;
+          line-height: 1.45;
+        }
+        .header-actions {
+          display: flex;
+          align-items: stretch;
+          gap: 8px;
+          flex: none;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+        }
         .share-btn {
-          border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px;
-          background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 650;
+          border: 1px solid var(--line);
+          border-radius: 999px;
+          padding: 10px 14px;
+          min-height: 40px;
+          background: var(--surface-2);
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 650;
+          white-space: nowrap;
         }
         .impact-banner {
-          margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px;
-          background: var(--accent-soft); color: var(--text);
+          margin: 12px 0 0;
+          padding: 10px 12px;
+          border-radius: 12px;
+          font-size: 13px;
+          line-height: 1.45;
+          background: var(--accent-soft);
+          color: var(--text);
+          overflow-wrap: anywhere;
         }
         .impact-banner.medium { background: rgba(232, 176, 64, 0.16); }
         .impact-banner.high, .impact-banner.blocked { background: var(--danger-soft); color: var(--danger); }
         .add-token-btn {
           width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+          min-height: 48px;
           background: var(--surface-2); color: var(--text); font-weight: 650;
         }
         .add-token-btn:disabled { opacity: 0.65; }
+        @media (max-width: 720px) {
+          .swap-card { padding: 16px; }
+          .swap-card h1 { font-size: 28px; }
+          .tabs button { flex: 1; min-height: 44px; padding: 12px 14px; }
+          .share-btn, .header-actions .gear { min-height: 44px; }
+          .header-actions { width: 100%; }
+        }
+        @media (max-width: 480px) {
+          .swap-card { padding: 14px; }
+          .swap-card h1 { font-size: 24px; }
+          .header-actions { justify-content: stretch; }
+          .share-btn { flex: 1; }
+        }
       `}</style>
     </section>
   )
