@@ -26,22 +26,41 @@ function compareList(a: ListedToken, b: ListedToken, favs: string[], recents: st
   return a.symbol.localeCompare(b.symbol)
 }
 
+/**
+ * Group tokens for the picker. Pinned (favorites) are listed first per chain
+ * (currencyKey includes chainId). Wallet balances follow, then the rest.
+ */
 export function groupPickerTokens<T extends PickerBalance>(
   tokens: ListedToken[],
   query: string,
   balances: Map<string, T> | null,
   favs: string[],
   recents: string[]
-): { wallet: ListedToken[]; rest: ListedToken[] } {
+): { pinned: ListedToken[]; wallet: ListedToken[]; rest: ListedToken[] } {
   const q = query.trim().toLowerCase()
   const matched = tokens.filter((token) => matchesQuery(token, q))
+  const favSet = new Set(favs)
+  const pinned = matched
+    .filter((token) => favSet.has(currencyKey(token)))
+    .sort((a, b) => {
+      const ai = favs.indexOf(currencyKey(a))
+      const bi = favs.indexOf(currencyKey(b))
+      if (ai !== bi) return ai - bi
+      return a.symbol.localeCompare(b.symbol)
+    })
+  const pinnedKeys = new Set(pinned.map((token) => currencyKey(token)))
+
   if (!balances) {
-    return { wallet: [], rest: [...matched].sort((a, b) => compareList(a, b, favs, recents)) }
+    const rest = matched
+      .filter((token) => !pinnedKeys.has(currencyKey(token)))
+      .sort((a, b) => compareList(a, b, favs, recents))
+    return { pinned, wallet: [], rest }
   }
 
   const wallet: ListedToken[] = []
   const rest: ListedToken[] = []
   for (const token of matched) {
+    if (pinnedKeys.has(currencyKey(token))) continue
     const balance = balances.get(currencyKey(token))
     if (balance?.status === 'ready' && balance.value > 0n) wallet.push(token)
     else rest.push(token)
@@ -53,7 +72,7 @@ export function groupPickerTokens<T extends PickerBalance>(
     return a.symbol.localeCompare(b.symbol)
   })
   rest.sort((a, b) => compareList(a, b, favs, recents))
-  return { wallet, rest }
+  return { pinned, wallet, rest }
 }
 
 export function pickerBalanceLabel(balance: PickerBalance | undefined): { text: string; muted: boolean } {
