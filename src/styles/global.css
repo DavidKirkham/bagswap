@@ -53,6 +53,7 @@ a {
   flex: 1;
 }
 
+.swap-column { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .two-panel {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);

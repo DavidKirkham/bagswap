@@ -1,7 +1,7 @@
 import type { CurrencyAmount, Currency } from '@uniswap/sdk-core'
 import type { ListedToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatRawAmount } from '@/lib/format'
-import { routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
+import { priceImpactWarning, routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { lifiRouteLabel, type LiFiQuote } from '@/lib/lifi'
 import { TokenLogo } from './TokenLogo'
 
@@ -44,6 +44,7 @@ export function ConfirmModal({
 }) {
   if (!open) return null
   const inAmount = trade ? formatAmount(trade.inputAmount as CurrencyAmount<Currency>) : undefined
+  const impactLevel = priceImpactWarning(trade?.priceImpact)
   const outAmount = trade
     ? formatAmount(trade.outputAmount as CurrencyAmount<Currency>)
     : lifi
@@ -76,9 +77,19 @@ export function ConfirmModal({
             <b>{trade ? routeLabel(trade, pulseQuote?.venue) : lifi ? lifiRouteLabel(lifi) : '—'}</b>
           </li>
           {trade ? (
-            <li>
+            <li className={impactLevel === 'high' || impactLevel === 'blocked' ? 'impact-hot' : impactLevel === 'medium' ? 'impact-warm' : ''}>
               <span>Price impact</span>
               <b>{formatPercent(trade.priceImpact)}</b>
+            </li>
+          ) : null}
+          {trade && (impactLevel === 'medium' || impactLevel === 'high' || impactLevel === 'blocked') ? (
+            <li className="impact-note">
+              <span>Liquidity</span>
+              <b>
+                {impactLevel === 'medium'
+                  ? 'Caution: estimated impact ≥2%. Thin pool possible.'
+                  : 'Strong warning: estimated impact ≥5%. Acknowledge below to continue.'}
+              </b>
             </li>
           ) : null}
           <li>
@@ -127,6 +138,10 @@ export function ConfirmModal({
         li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
         li.fee-note { color: var(--text-muted); font-size: 12px; align-items: flex-start; }
         li.fee-note b { font-weight: 500; text-align: right; }
+        li.impact-warm b { color: #c48a12; }
+        li.impact-hot b { color: var(--danger); }
+        li.impact-note { color: var(--text-muted); font-size: 12px; align-items: flex-start; }
+        li.impact-note b { font-weight: 500; text-align: right; }
         .type-confirm { display: grid; gap: 6px; font-size: 13px; margin-bottom: 8px; }
         .type-confirm input { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--surface-2); color: var(--text); }
         .go, .close { width: 100%; border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; }

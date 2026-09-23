@@ -7,7 +7,7 @@ import { getNetwork } from '@/config/networks'
 import type { ListedToken } from '@/config/tokens'
 import { listedToToken } from '@/config/tokens'
 import { formatAmount, formatPercent, formatPrice, formatRawAmount } from '@/lib/format'
-import { hopLabel, routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
+import { hopLabel, priceImpactWarning, routeLabel, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { wrapKind } from '@/lib/swap'
 import { dexScreenerEmbed, fetchDexScreenerForToken, getFactoryPairAddress, wrappedAddress } from '@/lib/charts'
 import { explorerAddressUrl as pulseAddressUrl, shortenAddress } from '@/lib/currency'
@@ -114,7 +114,7 @@ export function MarketPanel({
             <dt>Route</dt>
             <dd>{routeLabel(trade, pulseQuote?.venue)}</dd>
           </div>
-          <div>
+          <div className={priceImpactWarning(trade.priceImpact) !== 'none' ? `impact-${priceImpactWarning(trade.priceImpact)}` : undefined}>
             <dt>Price impact</dt>
             <dd>{formatPercent(trade.priceImpact)}</dd>
           </div>
@@ -224,6 +224,8 @@ export function MarketPanel({
         .alts li.on { border-color: var(--accent); background: var(--accent-soft); }
         .alts em { color: var(--accent); font-style: normal; font-size: 12px; }
         .venues { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 13px; color: var(--text-muted); }
+        .impact-medium dd { color: #c48a12; font-weight: 700; }
+        .impact-high dd, .impact-blocked dd { color: var(--danger); font-weight: 700; }
       `}</style>
     </aside>
   )

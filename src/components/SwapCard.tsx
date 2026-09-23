@@ -7,12 +7,12 @@ import { FEE_ROUTER_ABI, getFeeRouterAddress, pulseAtomicFeeEnabled } from '@/co
 import { WPLS_ADDRESS } from '@/config/chain'
 import { getFeeConfig, splitFee, splitFeeShares, feePolicyLabel } from '@/config/fees'
 import { explorerTxUrl, getNetwork } from '@/config/networks'
-import { listedToToken, type ListedToken } from '@/config/tokens'
+import { isNativeListed, listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useSwapTrade } from '@/hooks/useSwapTrade'
 import { useUsdPrices } from '@/hooks/useUsdPrices'
-import { formatAmount, formatRawAmount, formatUsd, parseTypedAmount } from '@/lib/format'
+import { formatAmount, formatPercent, formatRawAmount, formatUsd, parseTypedAmount } from '@/lib/format'
 import { priceImpactWarning, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { buildSwapCall, deadlineTimestamp, wrapKind } from '@/lib/swap'
 import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
@@ -29,6 +29,8 @@ import {
   type FeeRouterOrder
 } from '@/lib/atomicFeeSwap'
 import { recordLocalTx } from '@/lib/txLog'
+import { buildSwapShareUrl } from '@/lib/swapLink'
+import { watchListedToken } from '@/lib/watchAsset'
 import { pricingAddress } from '@/lib/prices'
 import { decimalStringToBigInt, quotientToBigInt, swapSideFiatLabel, swapSideRaw } from '@/lib/swapFiat'
 import { assertNoTransferTax, transferTaxHintFromRevert } from '@/lib/transferTax'
@@ -74,7 +76,7 @@ export function SwapCard({
   const network = getNetwork(chainId)
   const fee = getFeeConfig()
   const atomicFee = fee.enabled && pulseAtomicFeeEnabled(chainId) && network.swapBackend === 'pulsex-v2'
-  const { address, isConnected } = useAccount()
+  const { address, isConnected, connector } = useAccount()
   const { walletChainId } = useEnsureNetwork()
   const client = usePublicClient({ chainId })
   const { writeContractAsync, isPending } = useWriteContract()
@@ -89,6 +91,9 @@ export function SwapCard({
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
   const [feeWarning, setFeeWarning] = useState<string | null>(null)
   const [burnPlan, setBurnPlan] = useState<BurnPlan | null>(null)
+  const [shareStatus, setShareStatus] = useState<string | null>(null)
+  const [addTokenStatus, setAddTokenStatus] = useState<'idle' | 'adding' | 'added' | 'rejected' | 'unsupported'>('idle')
+  const [offerAddToken, setOfferAddToken] = useState(false)
 
   const inputCurrency = useMemo(() => listedToToken(input), [input])
   const outputCurrency = useMemo(() => listedToToken(output), [output])
@@ -438,6 +443,8 @@ export function SwapCard({
     setStatus(null)
     setTxHash(null)
     setFeeWarning(null)
+    setOfferAddToken(false)
+    setAddTokenStatus('idle')
     try {
       if (wrap) {
         await executeWrap()
@@ -465,6 +472,10 @@ export function SwapCard({
       else throw new Error(`No verified swap backend on ${network.name}.`)
       setConfirming(false)
       setStatus('Swap confirmed.')
+      if (!isNativeListed(output)) {
+        setOfferAddToken(true)
+        setAddTokenStatus('idle')
+      }
       inputBalance.refetch()
       outputBalance.refetch()
     } catch (err) {
@@ -498,6 +509,60 @@ export function SwapCard({
                   ? 'No route'
                   : 'Enter an amount'
 
+  async function copyShareLink() {
+    const url = buildSwapShareUrl({
+      chainId,
+      input,
+      output,
+      network,
+      amount: field === 'INPUT' ? typed : undefined,
+      origin: typeof window !== 'undefined' ? window.location.origin : undefined
+    })
+    try {
+      await navigator.clipboard.writeText(url)
+      setShareStatus('Link copied')
+    } catch {
+      try {
+        window.prompt('Copy this swap link', url)
+        setShareStatus('Link ready')
+      } catch {
+        setShareStatus('Could not copy')
+      }
+    }
+    window.setTimeout(() => setShareStatus(null), 2000)
+  }
+
+  async function addOutputToWallet() {
+    if (isNativeListed(output) || addTokenStatus === 'adding' || addTokenStatus === 'added') return
+    setAddTokenStatus('adding')
+    try {
+      const provider = await connector?.getProvider?.()
+      if (!provider || typeof provider !== 'object' || !('request' in provider)) {
+        setAddTokenStatus('unsupported')
+        return
+      }
+      const request = (provider as { request: (args: { method: string; params?: unknown }) => Promise<unknown> }).request
+      const result = await watchListedToken(request, output)
+      setAddTokenStatus(result === 'added' ? 'added' : result === 'unsupported' ? 'unsupported' : 'rejected')
+      if (result === 'rejected' || result === 'unsupported') {
+        // Soft failure — do not re-prompt automatically.
+        window.setTimeout(() => setOfferAddToken(false), 2500)
+      }
+    } catch {
+      setAddTokenStatus('unsupported')
+      window.setTimeout(() => setOfferAddToken(false), 2500)
+    }
+  }
+
+  const impactLabel =
+    impact === 'blocked' || impact === 'high'
+      ? 'High price impact'
+      : impact === 'medium'
+        ? 'Elevated price impact'
+        : impact === 'low'
+          ? 'Notable price impact'
+          : null
+
   const canSwap = Boolean(wrap || (network.swapBackend !== 'none' && (trade || lifi)))
   const wrongNetwork = Boolean(isConnected && walletChainId != null && walletChainId !== chainId)
   const disabled = !isConnected || isPending || wrongNetwork || (!wrap && (!canSwap || loading))
@@ -518,7 +583,12 @@ export function SwapCard({
                 : 'no swap backend'}
           </p>
         </div>
-        <SettingsMenu />
+        <div className="header-actions">
+          <button type="button" className="share-btn" onClick={() => void copyShareLink()} title="Copy shareable swap link">
+            {shareStatus ?? 'Share link'}
+          </button>
+          <SettingsMenu />
+        </div>
       </header>
       <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'market'} className={mode === 'market' ? 'on' : ''} onClick={() => setMode('market')}>
@@ -622,6 +692,16 @@ export function SwapCard({
             <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee) ?? (atomicFee ? 'The 0.30% fee is skimmed inside the swap, then the rest is traded.' : 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.')}</p>
           ) : null}
           {feeWarning ? <p className="fee-note warn-inline">{feeWarning}</p> : null}
+          {impactLabel && trade && !wrap ? (
+            <p className={`impact-banner ${impact}`}>
+              {impactLabel}: {formatPercent(trade.priceImpact)}
+              {impact === 'medium'
+                ? ' — thin pool / low liquidity caution (≥2%). Review before confirming.'
+                : impact === 'high' || impact === 'blocked'
+                  ? ' — strong warning (≥5%). Type CONFIRM in the next step to proceed.'
+                  : '.'}
+            </p>
+          ) : null}
           <button type="button" className="swap-go" disabled={disabled} onClick={() => void onSubmit()}>
             {isPending ? 'Check wallet…' : actionLabel}
           </button>
@@ -634,6 +714,24 @@ export function SwapCard({
                 View transaction
               </a>
             </p>
+          ) : null}
+          {offerAddToken && !isNativeListed(output) ? (
+            <button
+              type="button"
+              className="add-token-btn"
+              disabled={addTokenStatus === 'adding' || addTokenStatus === 'added'}
+              onClick={() => void addOutputToWallet()}
+            >
+              {addTokenStatus === 'adding'
+                ? 'Check wallet…'
+                : addTokenStatus === 'added'
+                  ? `${output.symbol} added`
+                  : addTokenStatus === 'rejected'
+                    ? 'Dismissed'
+                    : addTokenStatus === 'unsupported'
+                      ? 'Wallet cannot add tokens'
+                      : `Add ${output.symbol} to wallet`}
+            </button>
           ) : null}
         </>
       ) : null}
@@ -706,6 +804,22 @@ export function SwapCard({
         .fee-note { margin: 6px 0 0; color: var(--text-dim); font-size: 12px; }
         .warn-inline { color: var(--danger); }
         .warn { background: var(--danger-soft); padding: 12px; border-radius: 12px; }
+        .header-actions { display: flex; align-items: flex-start; gap: 8px; }
+        .share-btn {
+          border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px;
+          background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 650;
+        }
+        .impact-banner {
+          margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px;
+          background: var(--accent-soft); color: var(--text);
+        }
+        .impact-banner.medium { background: rgba(232, 176, 64, 0.16); }
+        .impact-banner.high, .impact-banner.blocked { background: var(--danger-soft); color: var(--danger); }
+        .add-token-btn {
+          width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+          background: var(--surface-2); color: var(--text); font-weight: 650;
+        }
+        .add-token-btn:disabled { opacity: 0.65; }
       `}</style>
     </section>
   )

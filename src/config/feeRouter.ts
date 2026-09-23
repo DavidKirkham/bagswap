@@ -127,5 +127,19 @@ export const FEE_ROUTER_ABI = [
       { name: 'ybacOut', type: 'uint256', indexed: false },
       { name: 'burned', type: 'bool', indexed: false }
     ]
+  },
+  {
+    type: 'event',
+    name: 'SwapExecuted',
+    inputs: [
+      { name: 'payer', type: 'address', indexed: true },
+      { name: 'router', type: 'address', indexed: true },
+      { name: 'recipient', type: 'address', indexed: true },
+      { name: 'tokenIn', type: 'address', indexed: false },
+      { name: 'tokenOut', type: 'address', indexed: false },
+      { name: 'amountIn', type: 'uint256', indexed: false },
+      { name: 'netIn', type: 'uint256', indexed: false },
+      { name: 'amountOut', type: 'uint256', indexed: false }
+    ]
   }
 ] as const

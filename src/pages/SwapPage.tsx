@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { MarketPanel } from '@/components/MarketPanel'
+import { RecentSwaps } from '@/components/RecentSwaps'
 import { SwapCard } from '@/components/SwapCard'
 import { NETWORK_BY_ID } from '@/config/networks'
 import { defaultPair } from '@/config/tokens'
@@ -9,7 +10,7 @@ import { useSettings } from '@/hooks/useSettings'
 import { useTokenList } from '@/hooks/useTokenList'
 import { listedToToken } from '@/config/tokens'
 import { wrapKind } from '@/lib/swap'
-import { resolveListedToken } from '@/lib/swapLink'
+import { parseShareAmount, resolveListedToken } from '@/lib/swapLink'
 import type { LiFiQuote } from '@/lib/lifi'
 import type { PulseQuote } from '@/lib/quotes'
 
@@ -47,6 +48,9 @@ export function SwapPage() {
 
   const fromQuery = searchParams.get('from') ?? searchParams.get('input')
   const toQuery = searchParams.get('to') ?? searchParams.get('output')
+  const amountQuery = parseShareAmount(
+    searchParams.get('amount') ?? searchParams.get('exactAmount') ?? searchParams.get('inputAmount')
+  )
   const chainQuery = Number(searchParams.get('chain') || '')
   const queryTargetsThisChain = !Number.isFinite(chainQuery) || chainQuery === chainId
   const hasPairQuery = Boolean(fromQuery || toQuery) && queryTargetsThisChain
@@ -60,12 +64,18 @@ export function SwapPage() {
     if (!hasPairQuery) return
     const nextInput = resolveListedToken(tokens, fromQuery, network)
     const nextOutput = resolveListedToken(tokens, toQuery, network)
+    // Ignore invalid params safely — keep current selection when a side fails to resolve.
     if (fromQuery && !nextInput) return
     if (toQuery && !nextOutput) return
     if (nextInput) setInput(nextInput)
     if (nextOutput) setOutput(nextOutput)
-    setField('INPUT')
-  }, [fromQuery, hasPairQuery, network, toQuery, tokens])
+    if (amountQuery) {
+      setTyped(amountQuery)
+      setField('INPUT')
+    } else {
+      setField('INPUT')
+    }
+  }, [amountQuery, fromQuery, hasPairQuery, network, toQuery, tokens])
 
   useEffect(() => {
     if (hasPairQuery) return
@@ -83,19 +93,22 @@ export function SwapPage() {
 
   return (
     <div className="two-panel">
-      <SwapCard
-        chainId={chainId}
-        tokens={tokens}
-        input={input}
-        output={output}
-        typed={typed}
-        field={field}
-        onInput={setInput}
-        onOutput={setOutput}
-        onTyped={setTyped}
-        onField={setField}
-        onQuote={onQuote}
-      />
+      <div className="swap-column">
+        <SwapCard
+          chainId={chainId}
+          tokens={tokens}
+          input={input}
+          output={output}
+          typed={typed}
+          field={field}
+          onInput={setInput}
+          onOutput={setOutput}
+          onTyped={setTyped}
+          onField={setField}
+          onQuote={onQuote}
+        />
+        <RecentSwaps chainId={chainId} tokens={tokens} />
+      </div>
       <MarketPanel
         chainId={chainId}
         input={input}

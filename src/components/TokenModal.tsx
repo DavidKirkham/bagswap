@@ -55,7 +55,7 @@ export function TokenModal({
     query: { enabled: Boolean(open && isConnected && address && importIsNew && imported && isAddress(imported.address)) }
   })
 
-  const { wallet, rest } = useMemo(
+  const { pinned, wallet, rest } = useMemo(
     () => groupPickerTokens(tokens, query, connected ? balances : null, favoriteKeys(), recentKeys()),
     [balances, connected, prefsTick, query, tokens]
   )
@@ -86,8 +86,10 @@ export function TokenModal({
     setPrefsTick((tick) => tick + 1)
   }
 
+  const showPinned = pinned.length > 0
   const showWallet = wallet.length > 0
-  const showAllHeader = showWallet && rest.length > 0
+  const showAllHeader = (showPinned || showWallet) && rest.length > 0
+  const nothing = pinned.length === 0 && wallet.length === 0 && rest.length === 0
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -113,6 +115,20 @@ export function TokenModal({
               onToggleStar={star}
             />
           ) : null}
+          {showPinned ? <p className="token-section">Pinned</p> : null}
+          {pinned.map((token) => (
+            <TokenOption
+              key={currencyKey(token)}
+              token={token}
+              detail={sourceLine(token)}
+              selected={Boolean(selected && currencyKey(selected) === currencyKey(token))}
+              balance={connected ? balances.get(currencyKey(token)) : undefined}
+              showBalance={connected}
+              starred
+              onChoose={choose}
+              onToggleStar={star}
+            />
+          ))}
           {showWallet ? <p className="token-section">In your wallet</p> : null}
           {wallet.map((token) => (
             <TokenOption
@@ -141,9 +157,9 @@ export function TokenModal({
               onToggleStar={star}
             />
           ))}
-          {wallet.length === 0 && rest.length === 0 && !showImport && loading ? <p className="empty">Looking up that contract…</p> : null}
-          {wallet.length === 0 && rest.length === 0 && !showImport && !loading && error ? <p className="empty">{error}</p> : null}
-          {wallet.length === 0 && rest.length === 0 && !showImport && !loading && !error ? (
+          {nothing && !showImport && loading ? <p className="empty">Looking up that contract…</p> : null}
+          {nothing && !showImport && !loading && error ? <p className="empty">{error}</p> : null}
+          {nothing && !showImport && !loading && !error ? (
             <p className="empty">No tokens match that search.</p>
           ) : null}
         </div>

@@ -165,13 +165,19 @@ export async function bestTradeExactOut(
   return best?.trade
 }
 
+/**
+ * Thin-pool / price-impact gates (basis points of Uniswap SDK Percent).
+ * - caution (medium): ≥2% (200 bips) — warn before confirm
+ * - strong (high): ≥5% (500 bips) — warn + type CONFIRM
+ * - blocked: ≥15% (1500 bips) — same typed CONFIRM gate (expert/slippage unchanged)
+ */
 export function priceImpactWarning(impact?: Percent): 'none' | 'low' | 'medium' | 'high' | 'blocked' {
   if (!impact) return 'none'
   const bips = Number(impact.multiply(10000).toFixed(0))
-  if (bips >= 1500) return 'blocked'
-  if (bips >= 500) return 'high'
-  if (bips >= 300) return 'medium'
-  if (bips >= 100) return 'low'
+  if (bips >= 1500) return 'blocked' // ≥15%
+  if (bips >= 500) return 'high' // ≥5% strong warning
+  if (bips >= 200) return 'medium' // ≥2% caution
+  if (bips >= 100) return 'low' // ≥1% mild notice
   return 'none'
 }
 
