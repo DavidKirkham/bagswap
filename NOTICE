@@ -11,6 +11,10 @@ and is not shown in the BagSwap UI.
 Third-party components
 ----------------------
 
+Foundry tests use forge-std (MIT) from https://github.com/foundry-rs/forge-std
+(v1.16.2). It is a development dependency under `contracts/lib` and is not
+shipped in the website or desktop app.
+
 BagSwap includes GPL-licensed interface and constant-product AMM SDK code
 originally published by Uniswap Labs, including:
 

@@ -11,5 +11,8 @@ out
 coverage
 .vite
 .cache
+contracts/out
+contracts/cache
+contracts/broadcast
 *.tsbuildinfo
 Thumbs.db
