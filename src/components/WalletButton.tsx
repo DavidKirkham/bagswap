@@ -21,28 +21,22 @@ export function WalletButton() {
 
   const wrongNetwork = isConnected && chainId !== network.id
 
-  if (wrongNetwork) {
-    return (
-      <button type="button" className="cta warn" onClick={() => void ensureChain(network)} disabled={switching}>
-        Switch to {network.name}
-      </button>
-    )
-  }
-
-  if (isConnected && address) {
-    return (
-      <button type="button" className="cta ghost" onClick={() => disconnect()}>
-        {shortenAddress(address)}
-      </button>
-    )
-  }
-
   return (
     <>
-      <button type="button" className="cta" onClick={() => setOpen(true)}>
-        Connect wallet
-      </button>
-      {open ? (
+      {wrongNetwork ? (
+        <button type="button" className="cta warn" onClick={() => void ensureChain(network)} disabled={switching}>
+          Switch to {network.name}
+        </button>
+      ) : isConnected && address ? (
+        <button type="button" className="cta ghost" onClick={() => disconnect()}>
+          {shortenAddress(address)}
+        </button>
+      ) : (
+        <button type="button" className="cta" onClick={() => setOpen(true)}>
+          Connect wallet
+        </button>
+      )}
+      {!isConnected && open ? (
         <div className="modal-backdrop" onClick={() => setOpen(false)} role="presentation">
           <div className="modal card-kraft" onClick={(event) => event.stopPropagation()}>
             <h2>Connect a wallet</h2>
@@ -78,7 +72,7 @@ export function WalletButton() {
         </div>
       ) : null}
       <style>{`
-        .cta {
+        button.cta {
           background: var(--accent);
           color: var(--on-accent);
           border: 0;
@@ -86,12 +80,12 @@ export function WalletButton() {
           padding: 10px 16px;
           font-weight: 700;
         }
-        .cta.ghost {
-          background: transparent;
+        button.cta.ghost {
+          background: var(--surface-2);
           color: var(--text);
           border: 1px solid var(--line);
         }
-        .cta.warn { background: var(--danger); color: var(--on-accent); }
+        button.cta.warn { background: var(--danger); color: var(--on-accent); }
         .modal-backdrop {
           position: fixed;
           inset: 0;
