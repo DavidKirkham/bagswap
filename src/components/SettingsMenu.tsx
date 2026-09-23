@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { getFeeConfig, feePolicyLabel } from '@/config/fees'
 import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
-import { useSettings } from '@/hooks/useSettings'
+import { MAX_DEFAULT_SLIPPAGE_BIPS, MAX_EXPERT_SLIPPAGE_BIPS, useSettings } from '@/hooks/useSettings'
 import { shortenAddress } from '@/lib/currency'
 
 export function SettingsMenu() {
@@ -32,7 +32,10 @@ export function SettingsMenu() {
                   value={(slippageBips / 100).toString()}
                   onChange={(event) => {
                     const next = Number(event.target.value)
-                    if (Number.isFinite(next) && next >= 0 && next <= 50) update({ slippageBips: Math.round(next * 100) })
+                    const maxPct = (expertMode ? MAX_EXPERT_SLIPPAGE_BIPS : MAX_DEFAULT_SLIPPAGE_BIPS) / 100
+                    if (Number.isFinite(next) && next >= 0 && next <= maxPct) {
+                      update({ slippageBips: Math.round(next * 100) })
+                    }
                   }}
                 />
                 <span aria-hidden="true">%</span>
@@ -59,14 +62,14 @@ export function SettingsMenu() {
             <small>
               50% buy &amp; burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
               {atomicFee
-                ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Other networks still send the fee first.'
+                ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Aggregator networks waive the BagSwap fee.'
                 : ''}{' '}
               Recipient is baked at build time and cannot be changed in the UI.
             </small>
           </p>
           <label className="expert">
             <input type="checkbox" checked={expertMode} onChange={(event) => update({ expertMode: event.target.checked })} />
-            Expert mode (still requires typing CONFIRM for ≥15% impact)
+            Expert mode (allows slippage up to {MAX_EXPERT_SLIPPAGE_BIPS / 100}%; still requires typing CONFIRM for ≥15% impact)
           </label>
           <label className="expert">
             <input type="checkbox" checked={unlimitedApproval} onChange={(event) => update({ unlimitedApproval: event.target.checked })} />
@@ -80,7 +83,10 @@ export function SettingsMenu() {
               placeholder="https://…"
               onChange={(event) => update({ customRpc: event.target.value })}
             />
-            <small>Reload the app after changing RPC.</small>
+            <small>
+              https only (http allowed for localhost). Override is tried last after BagSwap defaults — a bad RPC can still
+              lie about quotes if defaults fail. Reload after changing. Only use an RPC you trust.
+            </small>
           </label>
         </div>
       ) : null}

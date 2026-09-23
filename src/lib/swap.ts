@@ -18,7 +18,7 @@ export function deadlineTimestamp(minutes: number): bigint {
 
 export function buildSwapCall(trade: BagTrade, allowedSlippageBips: number, recipient: `0x${string}`, ttlMinutes: number) {
   return Router.swapCallParameters(trade, {
-    feeOnTransfer: false,
+    feeOnTransfer: false, // FoT unsupported — assertNoTransferTax fails closed before send
     allowedSlippage: slippagePercent(allowedSlippageBips),
     recipient,
     ttl: ttlMinutes * 60

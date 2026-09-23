@@ -322,13 +322,13 @@ export function LandingPage() {
           remainder. Split: <strong>50% buy &amp; burn YBAC</strong>, <strong>50% treasury</strong> (
           {truncAddress(feeAddr)}). If the fee token is already YBAC, half is transferred to the dead address
           ({truncAddress(YBAC_BURN_ADDRESS)}); if there is no YBAC route, that half goes to treasury so the swap is
-          not bricked. Limit orders use Switch’s partner split instead of a second skim. Wrap/unwrap is not charged.
+          not bricked. Limit orders use Switch’s partner split instead of a second skim. Wrap/unwrap is not charged. Fee-on-transfer / tax tokens are not supported and are blocked before you sign.
         </p>
         <p className="fine">
           {feePolicyLabel(fee.enabled && fee.recipient ? fee.bps : SITE.feeBps)}.{' '}
           {atomicFee
-            ? 'On PulseChain the fee is included in the swap transaction. LI.FI networks still transfer the fee before the aggregator swap, and that burn half goes to treasury because YBAC burns are PulseChain-only.'
-            : 'The treasury transfer, optional YBAC burn swap, and the user’s swap are sequential until the PulseChain fee router is configured.'}
+            ? 'On PulseChain the fee is included in the swap transaction. Aggregator (LI.FI) networks waive the BagSwap fee so it cannot stick if the swap fails.'
+            : 'BagSwap fee is only charged when the PulseChain fee router is configured for an atomic swap. Aggregator and legacy paths waive the separate fee-before-swap.'}
         </p>
       </section>
 
