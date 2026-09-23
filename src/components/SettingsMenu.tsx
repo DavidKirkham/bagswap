@@ -101,8 +101,8 @@ export function SettingsMenu() {
         .header-actions { display: flex; align-items: flex-start; gap: 8px; flex: none; }
         .settings { position: relative; flex: none; z-index: 20; }
         .gear {
-          border: 1px solid var(--line);
-          background: var(--surface-2);
+          border: 1px solid #2a3550;
+          background: #1c2438;
           border-radius: 999px;
           padding: 8px 14px;
           color: var(--text-muted);
@@ -117,15 +117,19 @@ export function SettingsMenu() {
           top: calc(100% + 8px);
           width: min(340px, 100%);
           overflow: visible;
-          background: var(--surface-2);
-          border: 1px solid var(--line);
+          /* Solid opaque fill — CSS vars alone were reading as clear over the chart */
+          background-color: #1c2438;
+          background-image: none;
+          opacity: 1;
+          isolation: isolate;
+          border: 1px solid #2a3550;
           border-radius: 16px;
           padding: 16px;
-          box-shadow: var(--shadow-card);
-          z-index: 30;
+          box-shadow: 0 22px 50px rgba(2, 8, 23, 0.85);
+          z-index: 50;
           display: grid;
           gap: 14px;
-          color: var(--text);
+          color: #e8eefc;
         }
         .settings .panel label {
           display: grid;
@@ -143,10 +147,10 @@ export function SettingsMenu() {
         .deadline input,
         .settings .rpc-input {
           box-sizing: border-box;
-          border: 1px solid var(--line);
+          border: 1px solid #2a3550;
           border-radius: 10px;
-          background: var(--surface-3);
-          color: var(--text);
+          background: #222c42;
+          color: #e8eefc;
           font-size: 13px;
           font-weight: 650;
         }
@@ -166,9 +170,9 @@ export function SettingsMenu() {
           height: 36px;
           padding: 0 8px;
           box-sizing: border-box;
-          border: 1px solid var(--line);
+          border: 1px solid #2a3550;
           border-radius: 10px;
-          background: var(--surface-3);
+          background: #222c42;
         }
         .slip-custom input {
           width: 100%;
