@@ -164,6 +164,13 @@ export function currencyKey(item: ListedToken): string {
 
 export function defaultPair(network: BagNetwork): { input: ListedToken; output: ListedToken } {
   const input = nativeListed(network)
+  // Landing pair on PulseChain is native PLS → curated YBAC. Other chains stay native vs quote token.
+  if (network.id === PULSECHAIN_ID) {
+    const ybac = CURATED_TOKENS.find(
+      (token) => token.chainId === PULSECHAIN_ID && token.address.toLowerCase() === YBAC.address.toLowerCase()
+    )
+    if (ybac) return { input, output: ybac }
+  }
   if (network.quoteToken) {
     return {
       input,
