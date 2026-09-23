@@ -66,6 +66,36 @@ export function formatUsd(value: number | null | undefined): string {
   })
 }
 
+/** Large USD figures (FDV, volume) — $6.1B / $43.8M / $12.4K. Missing stays "—". */
+export function formatUsdCompact(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const abs = Math.abs(value)
+  const sign = value < 0 ? '-' : ''
+  if (abs === 0) return '$0'
+  const units: [number, string][] = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K']
+  ]
+  for (const [div, suffix] of units) {
+    if (abs >= div) {
+      const scaled = abs / div
+      const digits = scaled >= 100 ? 0 : 1
+      const text = scaled.toFixed(digits).replace(/\.0$/, '')
+      return `${sign}$${text}${suffix}`
+    }
+  }
+  return formatUsd(abs)
+}
+
+/** Signed percent for price changes. Zero is 0.00%; missing stays "—". */
+export function formatSignedPercent(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${value.toFixed(2)}%`
+}
+
 /** Per-token spot — extra digits for sub-dollar PulseChain prices. */
 export function formatUsdPrice(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return '—'
