@@ -121,6 +121,29 @@ type DexPair = {
   baseToken?: { address?: string }
 }
 
+type DexPairBase = {
+  chainId?: string
+  dexId?: string
+  liquidity?: { usd?: number }
+  baseToken?: { address?: string }
+}
+
+/** Highest-liquidity pool on `slug` where `address` is the base token. Preferred venues win ties. */
+export function pickPreferredBasePair<T extends DexPairBase>(
+  pairs: T[],
+  address: string,
+  slug?: string | null
+): T | null {
+  const onChain = pairs.filter((pair) => {
+    if (slug && pair.chainId && pair.chainId !== slug) return false
+    return pair.baseToken?.address?.toLowerCase() === address
+  })
+  if (onChain.length === 0) return null
+  const preferred = onChain.filter((pair) => pair.dexId && PREFERRED_DEX.has(pair.dexId))
+  const pool = preferred.length > 0 ? preferred : onChain
+  return pool.slice().sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0] ?? null
+}
+
 async function poolMap<T>(items: T[], limit: number, worker: (item: T) => Promise<void>) {
   let index = 0
   async function run() {
@@ -169,17 +192,6 @@ async function fetchJson<T>(url: string): Promise<T | null> {
   }
 }
 
-function pickBasePair(pairs: DexPair[], address: string, slug?: string | null): DexPair | null {
-  const onChain = pairs.filter((pair) => {
-    if (slug && pair.chainId && pair.chainId !== slug) return false
-    return pair.baseToken?.address?.toLowerCase() === address
-  })
-  if (onChain.length === 0) return null
-  const preferred = onChain.filter((pair) => pair.dexId && PREFERRED_DEX.has(pair.dexId))
-  const pool = preferred.length > 0 ? preferred : onChain
-  return pool.slice().sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0] ?? null
-}
-
 async function fillDexScreener(
   addresses: string[],
   slug: string | null | undefined,
@@ -189,7 +201,7 @@ async function fillDexScreener(
     const json = await fetchJson<{ pairs?: DexPair[] }>(
       `https://api.dexscreener.com/latest/dex/tokens/${address}`
     )
-    const pair = pickBasePair(json?.pairs ?? [], address, slug)
+    const pair = pickPreferredBasePair(json?.pairs ?? [], address, slug)
     if (!pair) return
     const usd = parsePositive(pair.priceUsd)
     const native = parsePositive(pair.priceNative)
@@ -313,6 +325,8 @@ export async function fetchUsdPrices(args: {
   wrappedNative: string | null
   tokens: ListedToken[]
   client?: PublicClient | null
+  /** Explore already loaded DexScreener and only needs the CoinGecko / spot fallback. */
+  skipDexScreener?: boolean
 }): Promise<PriceBook> {
   const wrapped = args.wrappedNative ? args.wrappedNative.toLowerCase() : null
   const addresses = [
@@ -325,7 +339,9 @@ export async function fetchUsdPrices(args: {
   const quotes = new Map<string, TokenQuote>()
   if (addresses.length === 0) return { quotes, fetchedAt: Date.now() }
 
-  await fillDexScreener(addresses, args.slug, quotes)
+  if (!args.skipDexScreener) {
+    await fillDexScreener(addresses, args.slug, quotes)
+  }
   const missingAfterDex = addresses.filter((addr) => quotes.get(addr)?.usd == null)
   if (missingAfterDex.length > 0) {
     await fillCoinGecko(args.chainId, wrapped, missingAfterDex, quotes)
