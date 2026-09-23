@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getFeeConfig, feePolicyLabel } from '@/config/fees'
+import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
 import { useSettings } from '@/hooks/useSettings'
 import { shortenAddress } from '@/lib/currency'
 
@@ -7,6 +8,7 @@ export function SettingsMenu() {
   const [open, setOpen] = useState(false)
   const { slippageBips, deadlineMinutes, expertMode, unlimitedApproval, customRpc, update } = useSettings()
   const fee = getFeeConfig()
+  const atomicFee = fee.enabled && pulseAtomicFeeEnabled(369)
 
   return (
     <div className="settings">
@@ -51,6 +53,9 @@ export function SettingsMenu() {
             {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : fee.warning}
             <small>
               50% buy &amp; burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
+              {atomicFee
+                ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Other networks still send the fee first.'
+                : ''}{' '}
               Recipient is baked at build time and cannot be changed in the UI.
             </small>
           </p>

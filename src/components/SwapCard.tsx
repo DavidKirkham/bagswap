@@ -1,8 +1,10 @@
-import { Percent } from '@uniswap/sdk-core'
+import { Percent, TradeType } from '@uniswap/sdk-core'
 import { useEffect, useMemo, useState } from 'react'
-import { maxUint256 } from 'viem'
+import { getAddress, maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
 import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
+import { FEE_ROUTER_ABI, getFeeRouterAddress, pulseAtomicFeeEnabled } from '@/config/feeRouter'
+import { WPLS_ADDRESS } from '@/config/chain'
 import { getFeeConfig, splitFee, splitFeeShares, feePolicyLabel } from '@/config/fees'
 import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { listedToToken, type ListedToken } from '@/config/tokens'
@@ -11,12 +13,20 @@ import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useSwapTrade } from '@/hooks/useSwapTrade'
 import { formatAmount, formatRawAmount, parseTypedAmount } from '@/lib/format'
 import { priceImpactWarning, type BagTrade, type PulseQuote } from '@/lib/quotes'
-import { buildSwapCall, wrapKind } from '@/lib/swap'
+import { buildSwapCall, deadlineTimestamp, wrapKind } from '@/lib/swap'
 import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
 import { useLiFiQuote } from '@/hooks/useLiFiQuote'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { simulateWrite, revertReason } from '@/lib/simulate'
 import { burnPlanLabel, planYbacBurn, settleProtocolFee, type BurnPlan } from '@/lib/feeSplit'
+import {
+  assertFeeRouterMatches,
+  burnOrderFields,
+  feeFallbackWarning,
+  minimumOut,
+  tradePath,
+  type FeeRouterOrder
+} from '@/lib/atomicFeeSwap'
 import { recordLocalTx } from '@/lib/txLog'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
@@ -59,6 +69,7 @@ export function SwapCard({
 }) {
   const network = getNetwork(chainId)
   const fee = getFeeConfig()
+  const atomicFee = fee.enabled && pulseAtomicFeeEnabled(chainId) && network.swapBackend === 'pulsex-v2'
   const { address, isConnected } = useAccount()
   const { walletChainId } = useEnsureNetwork()
   const client = usePublicClient({ chainId })
@@ -242,11 +253,101 @@ export function SwapCard({
     })
   }
 
+  async function executeAtomicFeeSwap(current: BagTrade, venueRouter: `0x${string}`, feeRouter: `0x${string}`) {
+    if (!address || !client || !fee.recipient) return
+    if (current.tradeType !== TradeType.EXACT_INPUT) {
+      throw new Error('Refresh the quote and try again.')
+    }
+    const gross = parseTypedAmount(typed, input.decimals)
+    if (!gross || gross !== rawIn) throw new Error('Quote is stale. Refresh the price and try again.')
+    const quotedNet = BigInt(current.inputAmount.quotient.toString())
+    if (quotedNet !== netAmount) throw new Error('Quote is stale. Refresh the price and try again.')
+
+    const path = tradePath(current)
+    if (path.length < 2 || path.length > 4) throw new Error('Route is too long for the fee router.')
+    if (input.isNative && getAddress(path[0]) !== getAddress(WPLS_ADDRESS)) throw new Error('Route is missing WPLS.')
+    if (output.isNative && getAddress(path[path.length - 1]) !== getAddress(WPLS_ADDRESS)) {
+      throw new Error('Route is missing WPLS.')
+    }
+
+    const burn = burnOrderFields(burnPlan, burnAmount, slippageBips)
+    const staleBurn = burnPlan?.kind === 'buy-and-burn' && burn.burnRouter === '0x0000000000000000000000000000000000000000'
+    setStatus('Checking fee router…')
+    await assertFeeRouterMatches({
+      client,
+      feeRouter,
+      fee,
+      gross,
+      netAmount,
+      venueRouter,
+      burnRouter: burn.burnRouter
+    })
+
+    if (!input.isNative) {
+      setStatus('Checking allowance…')
+      await ensureAllowance(input.address as `0x${string}`, feeRouter, gross)
+    }
+
+    const order: FeeRouterOrder = {
+      router: venueRouter,
+      amountIn: gross,
+      amountOutMin: minimumOut(current, slippageBips),
+      path,
+      to: address,
+      deadline: deadlineTimestamp(deadlineMinutes),
+      burnRouter: burn.burnRouter,
+      burnPath: burn.burnPath,
+      burnAmountOutMin: burn.burnAmountOutMin
+    }
+    const functionName = input.isNative
+      ? 'swapExactETHForTokens'
+      : output.isNative
+        ? 'swapExactTokensForETH'
+        : 'swapExactTokensForTokens'
+    const value = input.isNative ? gross : 0n
+    const sim = await simulateWrite(client, {
+      account: address,
+      address: feeRouter,
+      abi: FEE_ROUTER_ABI,
+      functionName,
+      args: [order],
+      value
+    })
+    if (!sim.ok) throw new Error(`Swap simulation reverted: ${sim.reason}`)
+    setStatus('Confirm swap in wallet…')
+    const hash = await writeContractAsync({
+      address: feeRouter,
+      abi: FEE_ROUTER_ABI,
+      functionName,
+      args: [order],
+      value,
+      chainId: 369
+    } as never)
+    setTxHash(hash)
+    const receipt = await client.waitForTransactionReceipt({ hash })
+    if (staleBurn) {
+      setFeeWarning('Burn quote was stale, so the full fee went to treasury inside this swap.')
+    } else {
+      setFeeWarning(feeFallbackWarning(receipt, feeRouter, burnPlan?.kind === 'buy-and-burn' || burnPlan?.kind === 'direct-burn'))
+    }
+    recordLocalTx({
+      hash,
+      kind: 'swap',
+      summary: `Swap ${input.symbol} → ${output.symbol} via ${pulseQuote?.venue.name ?? 'venue'} (fee included)`,
+      at: Date.now()
+    })
+  }
+
   async function executePulseSwap(current: BagTrade) {
     if (!address || !client) return
     if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
     const venue = pulseQuote?.venue
     if (!venue) throw new Error('No verified venue selected for this route.')
+    const feeRouter = getFeeRouterAddress()
+    if (current.tradeType === TradeType.EXACT_INPUT && feeAmount > 0n && feeRouter && chainId === 369) {
+      await executeAtomicFeeSwap(current, venue.router, feeRouter)
+      return
+    }
     const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
     const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
     if (feeAmount > 0n) {
@@ -292,6 +393,7 @@ export function SwapCard({
       slippageBips
     })
     if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
+    // LI.FI returns an arbitrary target, so the fee stays a separate transfer.
     if (feeAmount > 0n) {
       await payProtocolFee()
     }
@@ -474,6 +576,7 @@ export function SwapCard({
             {fee.enabled && fee.recipient ? (
               <>
                 {feePolicyLabel(fee.bps)}
+                {atomicFee ? ' · included in this swap' : ''}
                 {feeAmount > 0n
                   ? ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} treasury · ${formatRawAmount(burnAmount, input.decimals)} ${input.symbol} burn)`
                   : ''}
@@ -482,8 +585,11 @@ export function SwapCard({
               fee.warning ?? 'BagSwap fee off for this build'
             )}
           </p>
+          {atomicFee && fee.enabled ? (
+            <p className="fee-note">Included in this swap. One confirmation after any approval — no separate fee transfer.</p>
+          ) : null}
           {fee.enabled && fee.recipient ? (
-            <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n) ?? 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.'}</p>
+            <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee) ?? (atomicFee ? 'The 0.30% fee is skimmed inside the swap, then the rest is traded.' : 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.')}</p>
           ) : null}
           {feeWarning ? <p className="fee-note warn-inline">{feeWarning}</p> : null}
           <button type="button" className="swap-go" disabled={disabled} onClick={() => void onSubmit()}>
@@ -528,16 +634,17 @@ export function SwapCard({
           inputToken={input}
           outputToken={output}
           slippageLabel={`${(slippageBips / 100).toFixed(2)}%`}
+          inputOverride={field === 'INPUT' && feeAmount > 0n ? `${shownInput || typed} ${input.symbol}` : undefined}
           feeLabel={
             fee.enabled && fee.recipient
-              ? `${feePolicyLabel(fee.bps)}${
+              ? `${feePolicyLabel(fee.bps)}${atomicFee ? ' · in this swap' : ''}${
                   feeAmount > 0n
                     ? ` (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})`
                     : ''
                 }`
               : 'off'
           }
-          feeNote={burnPlanLabel(burnPlan, feeAmount > 0n)}
+          feeNote={burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee)}
           chainLabel={`${network.name} (${network.id})`}
           needsTypedConfirm={needsTypedConfirm}
           typedConfirm={typedConfirm}

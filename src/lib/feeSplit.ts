@@ -1,8 +1,10 @@
 /**
- * App-level 50/50 fee settlement after the 30 bps input skim.
+ * Legacy 50/50 fee settlement: separate wallet transfers before the swap.
  *
- * Not a deployed splitter contract — same sequential model as the existing
- * fee transfer + swap. The burn half is a real on-chain movement:
+ * PulseChain exact-input swaps use BagSwapFeeRouter instead when
+ * `VITE_FEE_ROUTER` is set (one transaction). This module remains for
+ * LI.FI chains and for PulseChain builds that have not configured the router.
+ * The burn half is a real on-chain movement:
  *   - fee token is YBAC → ERC-20 transfer to `YBAC_BURN_ADDRESS`
  *   - otherwise on PulseChain → best-venue swap with router `to` = burn address
  *     (YBAC is minted into the dead wallet in that same tx)
@@ -79,14 +81,20 @@ export async function planYbacBurn(args: {
   }
 }
 
-export function burnPlanLabel(plan: BurnPlan | null, hasFee: boolean): string | null {
+export function burnPlanLabel(plan: BurnPlan | null, hasFee: boolean, atomic = false): string | null {
   if (!hasFee) return null
   if (!plan) return null
-  if (plan.kind === 'direct-burn') return 'Fee token is YBAC — half burns directly to the dead address.'
-  if (plan.kind === 'buy-and-burn') {
-    return `Burn half swaps to YBAC via ${plan.quote.venue.name} (router sends to dead address).`
+  if (plan.kind === 'direct-burn') {
+    return atomic
+      ? 'Fee token is YBAC — half burns to the dead address inside this swap.'
+      : 'Fee token is YBAC — half burns directly to the dead address.'
   }
-  return plan.reason
+  if (plan.kind === 'buy-and-burn') {
+    return atomic
+      ? `Burn half swaps to YBAC via ${plan.quote.venue.name} inside this swap (sent to the dead address).`
+      : `Burn half swaps to YBAC via ${plan.quote.venue.name} (router sends to dead address).`
+  }
+  return atomic ? `${plan.reason} The full fee still goes to treasury inside this swap.` : plan.reason
 }
 
 type WalletFns = {

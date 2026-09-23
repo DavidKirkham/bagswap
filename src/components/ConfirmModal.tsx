@@ -13,6 +13,7 @@ export function ConfirmModal({
   inputToken,
   outputToken,
   slippageLabel,
+  inputOverride,
   feeLabel,
   feeNote,
   chainLabel,
@@ -30,6 +31,7 @@ export function ConfirmModal({
   inputToken: ListedToken
   outputToken: ListedToken
   slippageLabel: string
+  inputOverride?: string
   feeLabel: string
   feeNote?: string | null
   chainLabel: string
@@ -57,7 +59,7 @@ export function ConfirmModal({
           <div>
             <TokenLogo token={inputToken} />
             <strong>
-              {inAmount ?? 'typed in'} {inputToken.symbol}
+              {inputOverride ?? `${inAmount ?? 'typed in'} ${inputToken.symbol}`}
             </strong>
           </div>
           <span>↓</span>

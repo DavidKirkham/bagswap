@@ -4,6 +4,7 @@ import { BagIcon } from '@/components/BagMark'
 import { SiteFooter } from '@/components/SiteFooter'
 import { TokenLogo } from '@/components/TokenLogo'
 import { getFeeConfig, feePercentLabel, feePolicyLabel, YBAC_BURN_ADDRESS } from '@/config/fees'
+import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
 import { NETWORKS, SWAP_BACKEND_COUNTS } from '@/config/networks'
 import { SITE, truncAddress } from '@/config/site'
 import { NATIVE_LISTED, YBAC_PULSEX_V2_PAIR } from '@/config/tokens'
@@ -42,6 +43,7 @@ const FALLBACK: ReleaseInfo = {
 
 export function LandingPage() {
   const fee = getFeeConfig()
+  const atomicFee = Boolean(fee.enabled && fee.recipient) && pulseAtomicFeeEnabled(369)
   const [release, setRelease] = useState<ReleaseInfo>(FALLBACK)
   const ybac = curatedYbac()
   const [ybacSpot, setYbacSpot] = useState<{ priceUsd: number | null; liquidityUsd: number | null } | null>(null)
@@ -323,8 +325,10 @@ export function LandingPage() {
           not bricked. Limit orders use Switch’s partner split instead of a second skim. Wrap/unwrap is not charged.
         </p>
         <p className="fine">
-          {feePolicyLabel(fee.enabled && fee.recipient ? fee.bps : SITE.feeBps)}. The treasury transfer, optional
-          YBAC burn swap, and the user’s swap are sequential — not an atomic custom router.
+          {feePolicyLabel(fee.enabled && fee.recipient ? fee.bps : SITE.feeBps)}.{' '}
+          {atomicFee
+            ? 'On PulseChain the fee is included in the swap transaction. LI.FI networks still transfer the fee before the aggregator swap, and that burn half goes to treasury because YBAC burns are PulseChain-only.'
+            : 'The treasury transfer, optional YBAC burn swap, and the user’s swap are sequential until the PulseChain fee router is configured.'}
         </p>
       </section>
 
