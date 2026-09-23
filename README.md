@@ -42,7 +42,7 @@ Non-EVM (Solana, Bitcoin) is **not** included. EVM-first.
 | Other registry EVMs | 40 | No swap call — “no verified backend” / coming soon. Add-to-wallet still works. | Unsupported | No swap, so no fee |
 | Wrap native ↔ wrapped | where `wrappedNative` is known (43) | WETH9 `deposit` / `withdraw` | — | No BagSwap fee |
 
-Quotes never mix across chains. Switching networks resets the pair to that chain’s native token vs a known quote token (USDC/USDT/PLSX) when listed, otherwise wrapped native.
+Quotes never mix across chains. PulseChain opens on native PLS / YBAC when the URL has no pair override. Switching to another network resets the pair to that chain’s native token vs a known quote token (USDC/USDT) when listed, otherwise wrapped native.
 
 Registry maintenance: `src/config/networks.json` generated from [viem/chains](https://viem.sh) + [LI.FI `/v1/chains`](https://li.quest/v1/chains), curated for usage (no testnets). Re-generate with `npm run networks:enrich`. **Do not invent routers.** Unverified chains stay `swapBackend: "none"`.
 
