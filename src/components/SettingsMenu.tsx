@@ -25,14 +25,18 @@ export function SettingsMenu() {
                   {bips / 100}%
                 </button>
               ))}
-              <input
-                inputMode="decimal"
-                value={(slippageBips / 100).toString()}
-                onChange={(event) => {
-                  const next = Number(event.target.value)
-                  if (Number.isFinite(next) && next >= 0 && next <= 50) update({ slippageBips: Math.round(next * 100) })
-                }}
-              />
+              <div className="slip-custom">
+                <input
+                  inputMode="decimal"
+                  aria-label="Custom slippage percent"
+                  value={(slippageBips / 100).toString()}
+                  onChange={(event) => {
+                    const next = Number(event.target.value)
+                    if (Number.isFinite(next) && next >= 0 && next <= 50) update({ slippageBips: Math.round(next * 100) })
+                  }}
+                />
+                <span aria-hidden="true">%</span>
+              </div>
             </div>
           </label>
           <label>
@@ -40,6 +44,7 @@ export function SettingsMenu() {
             <div className="deadline">
               <input
                 inputMode="numeric"
+                aria-label="Transaction deadline in minutes"
                 value={deadlineMinutes}
                 onChange={(event) => {
                   const next = Number(event.target.value)
@@ -67,9 +72,10 @@ export function SettingsMenu() {
             <input type="checkbox" checked={unlimitedApproval} onChange={(event) => update({ unlimitedApproval: event.target.checked })} />
             Unlimited token approvals (dangerous — default is exact allowance)
           </label>
-          <label>
+          <label className="rpc">
             PulseChain RPC override
             <input
+              className="rpc-input"
               value={customRpc}
               placeholder="https://…"
               onChange={(event) => update({ customRpc: event.target.value })}
@@ -79,26 +85,158 @@ export function SettingsMenu() {
         </div>
       ) : null}
       <style>{`
-        .settings { position: relative; }
+        header:has(> .settings) {
+          position: relative;
+          z-index: 4;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 16px;
+        }
+        header:has(> .settings) > div { min-width: 0; flex: 1; }
+        .settings { position: static; flex: none; }
         .gear {
-          border: 1px solid var(--line); background: transparent; border-radius: 999px;
-          padding: 8px 14px; color: var(--text-muted);
+          border: 1px solid var(--line);
+          background: var(--surface-2);
+          border-radius: 999px;
+          padding: 8px 14px;
+          color: var(--text-muted);
+          font-size: 13px;
+          font-weight: 650;
+          line-height: 1;
+          white-space: nowrap;
         }
-        .panel {
-          position: absolute; right: 0; top: calc(100% + 8px); width: 300px;
-          background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
-          box-shadow: var(--shadow-card); z-index: 8; display: grid; gap: 12px; color: var(--text);
+        .settings .panel {
+          position: absolute;
+          right: 0;
+          top: calc(100% + 8px);
+          width: min(340px, 100%);
+          max-height: min(70dvh, 540px);
+          overflow: auto;
+          overscroll-behavior: contain;
+          background: var(--surface-2);
+          border: 1px solid var(--line);
+          border-radius: 16px;
+          padding: 16px;
+          box-shadow: var(--shadow-card);
+          z-index: 5;
+          display: grid;
+          gap: 14px;
+          color: var(--text);
         }
-        .panel label { display: grid; gap: 8px; font-size: 13px; }
-        .pills { display: flex; gap: 6px; }
-        .pills button, .pills input, .deadline input, .panel input[placeholder] {
-          border: 1px solid var(--line); border-radius: 10px; background: var(--surface-3); color: var(--text); padding: 6px 8px;
+        .settings .panel label {
+          display: grid;
+          gap: 8px;
+          font-size: 13px;
+          font-weight: 650;
+          line-height: 1.3;
+        }
+        .pills {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .pills button,
+        .deadline input,
+        .settings .rpc-input {
+          box-sizing: border-box;
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          background: var(--surface-3);
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 650;
+        }
+        .pills button {
+          flex: 1 1 0;
+          min-width: 0;
+          height: 36px;
+          padding: 0 8px;
         }
         .pills button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        .slip-custom {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          flex: 0 0 76px;
+          width: 76px;
+          height: 36px;
+          padding: 0 8px;
+          box-sizing: border-box;
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          background: var(--surface-3);
+        }
+        .slip-custom input {
+          width: 100%;
+          min-width: 0;
+          border: 0;
+          padding: 0;
+          background: transparent;
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 650;
+          text-align: right;
+        }
+        .slip-custom span { color: var(--text-muted); font-size: 13px; font-weight: 650; }
         .deadline { display: flex; align-items: center; gap: 8px; }
-        .expert { display: flex; align-items: flex-start; gap: 8px; }
-        .fee-readout { font-size: 12px; margin: 0; }
-        .fee-readout small, label small { display: block; color: var(--text-muted); opacity: 0.9; }
+        .deadline input {
+          width: 72px;
+          height: 36px;
+          padding: 0 10px;
+          text-align: right;
+        }
+        .deadline span { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+        .settings .panel label.expert {
+          display: flex;
+          flex-direction: row;
+          align-items: flex-start;
+          gap: 10px;
+          font-weight: 500;
+          line-height: 1.4;
+        }
+        .settings .panel label.expert input {
+          width: 16px;
+          height: 16px;
+          margin: 2px 0 0;
+          flex: none;
+          accent-color: var(--accent);
+        }
+        .fee-readout {
+          margin: 0;
+          padding-top: 12px;
+          border-top: 1px solid var(--line);
+          font-size: 13px;
+          font-weight: 650;
+          line-height: 1.4;
+        }
+        .fee-readout small, .settings .panel label small {
+          display: block;
+          margin-top: 6px;
+          color: var(--text-muted);
+          font-size: 12px;
+          font-weight: 400;
+          line-height: 1.45;
+        }
+        .settings .rpc-input {
+          width: 100%;
+          height: 40px;
+          padding: 8px 10px;
+          font-weight: 500;
+        }
+        @media (max-width: 720px) {
+          .settings .panel {
+            position: fixed;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            top: auto;
+            width: auto;
+            max-height: min(560px, 62dvh);
+          }
+          .pills { flex-wrap: wrap; }
+          .pills button { flex: 1 1 64px; }
+        }
       `}</style>
     </div>
   )
