@@ -92,16 +92,14 @@ export function SettingsMenu() {
       ) : null}
       <style>{`
         header:has(.settings) {
-          position: relative;
-          z-index: 4;
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
           gap: 16px;
         }
         header:has(.settings) > div:first-child { min-width: 0; flex: 1; }
-        .header-actions { position: relative; }
-        .settings { position: static; flex: none; }
+        .header-actions { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+        .settings { position: relative; flex: none; z-index: 20; }
         .gear {
           border: 1px solid var(--line);
           background: var(--surface-2);
@@ -126,7 +124,7 @@ export function SettingsMenu() {
           border-radius: 16px;
           padding: 16px;
           box-shadow: var(--shadow-card);
-          z-index: 5;
+          z-index: 30;
           display: grid;
           gap: 14px;
           color: var(--text);

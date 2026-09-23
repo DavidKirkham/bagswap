@@ -173,7 +173,12 @@ export async function bestTradeExactOut(
  */
 export function priceImpactWarning(impact?: Percent): 'none' | 'low' | 'medium' | 'high' | 'blocked' {
   if (!impact) return 'none'
-  const bips = Number(impact.multiply(10000).toFixed(0))
+  // Percent.toFixed() returns percentage points (0.60 for 0.60%). Do NOT use
+  // impact.multiply(10000).toFixed() — multiply returns a Percent, and toFixed
+  // multiplies by 100 again, inflating bips ~100× (0.60% looked like ≥5%).
+  const pctPoints = Number(impact.toFixed(6))
+  if (!Number.isFinite(pctPoints)) return 'none'
+  const bips = Math.round(pctPoints * 100)
   if (bips >= 1500) return 'blocked' // ≥15%
   if (bips >= 500) return 'high' // ≥5% strong warning
   if (bips >= 200) return 'medium' // ≥2% caution
