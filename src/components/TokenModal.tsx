@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { isAddress } from 'viem'
-import type { ListedToken } from '@/config/tokens'
-import { currencyKey } from '@/config/tokens'
+import { useAccount, useReadContract } from 'wagmi'
+import { ERC20_ABI } from '@/config/abis'
+import { currencyKey, type ListedToken } from '@/config/tokens'
+import { useListedBalances } from '@/hooks/useTokenBalance'
 import { useImportedToken } from '@/hooks/useTokenList'
+import { formatRawAmount } from '@/lib/format'
+import { groupPickerTokens, pickerBalanceLabel, type PickerBalance } from '@/lib/tokenPicker'
 import { favoriteKeys, pushRecent, recentKeys, toggleFavorite } from '@/lib/tokenPrefs'
 import { TokenLogo } from './TokenLogo'
+
+function sourceLine(token: ListedToken): string {
+  const origin =
+    token.source === 'curated' ? 'curated list' : token.source === 'imported' ? 'imported' : 'token list'
+  return `${token.name} · ${origin}`
+}
 
 export function TokenModal({
   open,
@@ -22,33 +32,48 @@ export function TokenModal({
   onSelect: (token: ListedToken) => void
 }) {
   const [query, setQuery] = useState('')
+  const [prefsTick, setPrefsTick] = useState(0)
+  const { address, isConnected } = useAccount()
   const { token: imported, loading, error } = useImportedToken(query, chainId)
-  const favs = favoriteKeys()
-  const recents = recentKeys()
+  const importIsNew = Boolean(imported && !tokens.some((token) => currencyKey(token) === currencyKey(imported)))
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const sorted = [...tokens].sort((a, b) => {
-      const ak = currencyKey(a)
-      const bk = currencyKey(b)
-      const as = (favs.includes(ak) ? 0 : 1) + (recents.includes(ak) ? 0 : 1)
-      const bs = (favs.includes(bk) ? 0 : 1) + (recents.includes(bk) ? 0 : 1)
-      if (as !== bs) return as - bs
-      return a.symbol.localeCompare(b.symbol)
-    })
-    if (!q) return sorted
-    return sorted.filter(
-      (token) =>
-        token.symbol.toLowerCase().includes(q) ||
-        token.name.toLowerCase().includes(q) ||
-        token.address.toLowerCase() === q
-    )
-  }, [tokens, query, favs, recents])
+  useEffect(() => {
+    if (!open) {
+      setQuery('')
+      return
+    }
+    setPrefsTick((tick) => tick + 1)
+  }, [open])
+
+  const { balances, connected } = useListedBalances(tokens, chainId, true, open)
+  const importRead = useReadContract({
+    address: importIsNew && imported && isAddress(imported.address) ? (imported.address as `0x${string}`) : undefined,
+    abi: ERC20_ABI,
+    functionName: 'balanceOf',
+    args: address ? [address] : undefined,
+    chainId,
+    query: { enabled: Boolean(open && isConnected && address && importIsNew && imported && isAddress(imported.address)) }
+  })
+
+  const { wallet, rest } = useMemo(
+    () => groupPickerTokens(tokens, query, connected ? balances : null, favoriteKeys(), recentKeys()),
+    [balances, connected, prefsTick, query, tokens]
+  )
 
   if (!open) return null
 
   const pastedAddress = isAddress(query.trim(), { strict: false })
-  const showImport = pastedAddress && imported && !tokens.some((t) => currencyKey(t) === currencyKey(imported))
+  const showImport = Boolean(pastedAddress && importIsNew && imported)
+  const favs = favoriteKeys()
+  const importValue = typeof importRead.data === 'bigint' ? importRead.data : undefined
+  const importDecimals = Math.max(0, Math.min(255, Math.floor(Number(imported?.decimals) || 18)))
+  const importBalance: PickerBalance | undefined = !connected || !imported
+    ? undefined
+    : importValue != null
+      ? { value: importValue, formatted: formatRawAmount(importValue, importDecimals), status: 'ready' }
+      : importRead.isError
+        ? { value: 0n, formatted: '', status: 'error' }
+        : { value: 0n, formatted: '', status: 'loading' }
 
   function choose(token: ListedToken) {
     pushRecent(token)
@@ -56,9 +81,17 @@ export function TokenModal({
     onClose()
   }
 
+  function star(token: ListedToken) {
+    toggleFavorite(token)
+    setPrefsTick((tick) => tick + 1)
+  }
+
+  const showWallet = wallet.length > 0
+  const showAllHeader = showWallet && rest.length > 0
+
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div className="modal card-kraft" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
+      <div className="modal card-kraft" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Select a token">
         <header>
           <h2>Select a token</h2>
           <button type="button" className="ghost" onClick={onClose} aria-label="Close">
@@ -68,44 +101,51 @@ export function TokenModal({
         <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or paste address" />
         <div className="token-list">
           {showImport && imported ? (
-            <button type="button" className="token-row" onClick={() => choose(imported)}>
-              <TokenLogo token={imported} />
-              <div>
-                <strong>{imported.symbol}</strong>
-                <span>Unknown / imported — unverified contract. Scam and honeypot risk. Not a safety guarantee if you continue.</span>
-              </div>
-            </button>
+            <TokenOption
+              token={imported}
+              detail="Unknown / imported — unverified contract. Scam and honeypot risk. Not a safety guarantee if you continue."
+              selected={Boolean(selected && currencyKey(selected) === currencyKey(imported))}
+              balance={importBalance}
+              showBalance={connected}
+              starred={false}
+              showStar={false}
+              onChoose={choose}
+              onToggleStar={star}
+            />
           ) : null}
-          {filtered.map((token) => (
-            <button
-              type="button"
+          {showWallet ? <p className="token-section">In your wallet</p> : null}
+          {wallet.map((token) => (
+            <TokenOption
               key={currencyKey(token)}
-              className="token-row"
-              disabled={selected && currencyKey(selected) === currencyKey(token)}
-              onClick={() => choose(token)}
-            >
-              <TokenLogo token={token} />
-              <div>
-                <strong>{token.symbol}</strong>
-                <span>
-                  {token.name} · {token.source === 'curated' ? 'curated list' : token.source === 'imported' ? 'imported' : 'token list'}
-                </span>
-              </div>
-              <span
-                className="star"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  toggleFavorite(token)
-                }}
-                role="presentation"
-              >
-                {favs.includes(currencyKey(token)) ? '★' : '☆'}
-              </span>
-            </button>
+              token={token}
+              detail={sourceLine(token)}
+              selected={Boolean(selected && currencyKey(selected) === currencyKey(token))}
+              balance={balances.get(currencyKey(token))}
+              showBalance
+              starred={favs.includes(currencyKey(token))}
+              onChoose={choose}
+              onToggleStar={star}
+            />
           ))}
-          {filtered.length === 0 && !showImport && loading ? <p className="empty">Looking up that contract…</p> : null}
-          {filtered.length === 0 && !showImport && !loading && error ? <p className="empty">{error}</p> : null}
-          {filtered.length === 0 && !showImport && !loading && !error ? <p className="empty">No tokens match that search.</p> : null}
+          {showAllHeader ? <p className="token-section">All tokens</p> : null}
+          {rest.map((token) => (
+            <TokenOption
+              key={currencyKey(token)}
+              token={token}
+              detail={sourceLine(token)}
+              selected={Boolean(selected && currencyKey(selected) === currencyKey(token))}
+              balance={connected ? balances.get(currencyKey(token)) : undefined}
+              showBalance={connected}
+              starred={favs.includes(currencyKey(token))}
+              onChoose={choose}
+              onToggleStar={star}
+            />
+          ))}
+          {wallet.length === 0 && rest.length === 0 && !showImport && loading ? <p className="empty">Looking up that contract…</p> : null}
+          {wallet.length === 0 && rest.length === 0 && !showImport && !loading && error ? <p className="empty">{error}</p> : null}
+          {wallet.length === 0 && rest.length === 0 && !showImport && !loading && !error ? (
+            <p className="empty">No tokens match that search.</p>
+          ) : null}
         </div>
       </div>
       <style>{`
@@ -113,23 +153,85 @@ export function TokenModal({
           position: fixed; inset: 0; background: rgba(8, 14, 24, 0.78);
           display: grid; place-items: center; padding: 24px; z-index: 40;
         }
-        .modal { width: min(460px, 100%); max-height: min(72vh, 640px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .modal { width: min(480px, 100%); max-height: min(72vh, 640px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
         .modal header { display: flex; justify-content: space-between; align-items: center; }
         .modal h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
         .modal input { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); color: var(--text); }
         .token-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+        .token-section {
+          position: sticky; top: 0; z-index: 1;
+          margin: 6px 0 0; padding: 8px 8px 4px;
+          background: var(--surface);
+          color: var(--accent);
+          font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+        }
         .token-row {
           display: flex; align-items: center; gap: 12px; border: 0; background: transparent;
           text-align: left; padding: 10px 8px; border-radius: 12px; color: inherit;
         }
         .token-row:hover { background: var(--accent-soft); }
         .token-row:disabled { opacity: 0.45; }
-        .token-row strong, .token-row span { display: block; }
-        .token-row span { font-size: 12px; color: var(--text-muted); opacity: 0.9; }
-        .star { margin-left: auto; color: var(--accent); }
+        .token-copy { flex: 1; min-width: 0; }
+        .token-copy strong, .token-copy span { display: block; }
+        .token-copy span {
+          font-size: 12px; color: var(--text-muted); opacity: 0.9;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .token-balance {
+          flex: none; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;
+          color: var(--text); white-space: nowrap;
+        }
+        .token-balance.muted { color: var(--text-dim); font-weight: 500; }
+        .star { flex: none; width: 1.4em; text-align: center; color: var(--accent); font-size: 16px; }
         .ghost { border: 0; background: transparent; font-size: 28px; line-height: 1; color: inherit; }
         .empty { margin: 16px 8px; color: var(--text-muted); }
       `}</style>
     </div>
+  )
+}
+
+function TokenOption({
+  token,
+  detail,
+  selected,
+  balance,
+  showBalance,
+  starred,
+  showStar = true,
+  onChoose,
+  onToggleStar
+}: {
+  token: ListedToken
+  detail: string
+  selected: boolean
+  balance?: PickerBalance
+  showBalance: boolean
+  starred: boolean
+  showStar?: boolean
+  onChoose: (token: ListedToken) => void
+  onToggleStar: (token: ListedToken) => void
+}) {
+  const label = showBalance ? pickerBalanceLabel(balance) : null
+  return (
+    <button type="button" className="token-row" disabled={selected} onClick={() => onChoose(token)}>
+      <TokenLogo token={token} />
+      <div className="token-copy">
+        <strong>{token.symbol}</strong>
+        <span>{detail}</span>
+      </div>
+      {label ? <span className={label.muted ? 'token-balance muted' : 'token-balance'}>{label.text}</span> : null}
+      {showStar ? (
+        <span
+          className="star"
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggleStar(token)
+          }}
+          role="presentation"
+        >
+          {starred ? '★' : '☆'}
+        </span>
+      ) : null}
+    </button>
   )
 }
