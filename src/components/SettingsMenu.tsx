@@ -1,8 +1,44 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { getFeeConfig, feePolicyLabel } from '@/config/fees'
 import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
 import { MAX_DEFAULT_SLIPPAGE_BIPS, MAX_EXPERT_SLIPPAGE_BIPS, useSettings } from '@/hooks/useSettings'
 import { shortenAddress } from '@/lib/currency'
+
+const panelStyle: CSSProperties = {
+  position: 'fixed',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  width: 'min(380px, calc(100vw - 24px))',
+  maxHeight: 'min(90dvh, 720px)',
+  overflow: 'auto',
+  backgroundColor: '#000000',
+  color: '#ffffff',
+  border: '1px solid #333333',
+  borderRadius: 16,
+  padding: 16,
+  boxShadow: '0 24px 64px rgba(0, 0, 0, 0.85)',
+  zIndex: 10000,
+  display: 'grid',
+  gap: 14,
+}
+
+const backdropStyle: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  backgroundColor: 'rgba(0, 0, 0, 0.72)',
+  zIndex: 9999,
+}
+
+const fieldBg: CSSProperties = {
+  boxSizing: 'border-box',
+  border: '1px solid #333333',
+  borderRadius: 10,
+  backgroundColor: '#111111',
+  color: '#ffffff',
+  fontSize: 13,
+  fontWeight: 650,
+}
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false)
@@ -16,79 +52,161 @@ export function SettingsMenu() {
         Settings
       </button>
       {open ? (
-        <div className="panel">
-          <label>
-            Slippage tolerance
-            <div className="pills">
-              {[10, 50, 100].map((bips) => (
-                <button key={bips} type="button" className={slippageBips === bips ? 'on' : ''} onClick={() => update({ slippageBips: bips })}>
-                  {bips / 100}%
-                </button>
-              ))}
-              <div className="slip-custom">
+        <>
+          <div
+            style={backdropStyle}
+            role="presentation"
+            onClick={() => setOpen(false)}
+          />
+          <div
+            className="panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Swap settings"
+            style={panelStyle}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <strong style={{ fontSize: 15 }}>Settings</strong>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                style={{
+                  border: '1px solid #333',
+                  background: '#111',
+                  color: '#fff',
+                  borderRadius: 999,
+                  padding: '6px 12px',
+                  fontWeight: 650,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+            <label style={{ display: 'grid', gap: 8, fontSize: 13, fontWeight: 650 }}>
+              Slippage tolerance
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {[10, 50, 100].map((bips) => (
+                  <button
+                    key={bips}
+                    type="button"
+                    onClick={() => update({ slippageBips: bips })}
+                    style={{
+                      ...fieldBg,
+                      flex: 1,
+                      height: 36,
+                      cursor: 'pointer',
+                      backgroundColor: slippageBips === bips ? '#22d3ee' : '#111111',
+                      color: slippageBips === bips ? '#041016' : '#ffffff',
+                      borderColor: slippageBips === bips ? '#22d3ee' : '#333333',
+                    }}
+                  >
+                    {bips / 100}%
+                  </button>
+                ))}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    flex: '0 0 76px',
+                    height: 36,
+                    padding: '0 8px',
+                    boxSizing: 'border-box',
+                    border: '1px solid #333',
+                    borderRadius: 10,
+                    backgroundColor: '#111111',
+                  }}
+                >
+                  <input
+                    inputMode="decimal"
+                    aria-label="Custom slippage percent"
+                    value={(slippageBips / 100).toString()}
+                    onChange={(event) => {
+                      const next = Number(event.target.value)
+                      const maxPct = (expertMode ? MAX_EXPERT_SLIPPAGE_BIPS : MAX_DEFAULT_SLIPPAGE_BIPS) / 100
+                      if (Number.isFinite(next) && next >= 0 && next <= maxPct) {
+                        update({ slippageBips: Math.round(next * 100) })
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      minWidth: 0,
+                      border: 0,
+                      padding: 0,
+                      background: 'transparent',
+                      color: '#ffffff',
+                      fontSize: 13,
+                      fontWeight: 650,
+                      textAlign: 'right',
+                    }}
+                  />
+                  <span aria-hidden="true" style={{ color: '#aaaaaa' }}>
+                    %
+                  </span>
+                </div>
+              </div>
+            </label>
+            <label style={{ display: 'grid', gap: 8, fontSize: 13, fontWeight: 650 }}>
+              Transaction deadline
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
-                  inputMode="decimal"
-                  aria-label="Custom slippage percent"
-                  value={(slippageBips / 100).toString()}
+                  inputMode="numeric"
+                  aria-label="Transaction deadline in minutes"
+                  value={deadlineMinutes}
                   onChange={(event) => {
                     const next = Number(event.target.value)
-                    const maxPct = (expertMode ? MAX_EXPERT_SLIPPAGE_BIPS : MAX_DEFAULT_SLIPPAGE_BIPS) / 100
-                    if (Number.isFinite(next) && next >= 0 && next <= maxPct) {
-                      update({ slippageBips: Math.round(next * 100) })
-                    }
+                    if (Number.isFinite(next) && next > 0 && next <= 180) update({ deadlineMinutes: next })
                   }}
+                  style={{ ...fieldBg, width: 72, height: 36, padding: '0 10px', textAlign: 'right' }}
                 />
-                <span aria-hidden="true">%</span>
+                <span style={{ color: '#aaaaaa', fontSize: 13, fontWeight: 500 }}>minutes</span>
               </div>
-            </div>
-          </label>
-          <label>
-            Transaction deadline
-            <div className="deadline">
+            </label>
+            <p style={{ margin: 0, paddingTop: 12, borderTop: '1px solid #333', fontSize: 13, fontWeight: 650, lineHeight: 1.4 }}>
+              {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : fee.warning}
+              <small style={{ display: 'block', marginTop: 6, color: '#aaaaaa', fontSize: 12, fontWeight: 400, lineHeight: 1.45 }}>
+                50% buy & burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
+                {atomicFee
+                  ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Aggregator networks waive the BagSwap fee.'
+                  : ''}{' '}
+                Recipient is baked at build time and cannot be changed in the UI.
+              </small>
+            </p>
+            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: 10, fontWeight: 500, lineHeight: 1.4, fontSize: 13 }}>
               <input
-                inputMode="numeric"
-                aria-label="Transaction deadline in minutes"
-                value={deadlineMinutes}
-                onChange={(event) => {
-                  const next = Number(event.target.value)
-                  if (Number.isFinite(next) && next > 0 && next <= 180) update({ deadlineMinutes: next })
-                }}
+                type="checkbox"
+                checked={expertMode}
+                onChange={(event) => update({ expertMode: event.target.checked })}
+                style={{ width: 16, height: 16, marginTop: 2, flex: 'none', accentColor: '#22d3ee' }}
               />
-              <span>minutes</span>
-            </div>
-          </label>
-          <p className="fee-readout">
-            {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : fee.warning}
-            <small>
-              50% buy &amp; burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
-              {atomicFee
-                ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Aggregator networks waive the BagSwap fee.'
-                : ''}{' '}
-              Recipient is baked at build time and cannot be changed in the UI.
-            </small>
-          </p>
-          <label className="expert">
-            <input type="checkbox" checked={expertMode} onChange={(event) => update({ expertMode: event.target.checked })} />
-            Expert mode (allows slippage up to {MAX_EXPERT_SLIPPAGE_BIPS / 100}%; still requires typing CONFIRM for ≥15% impact)
-          </label>
-          <label className="expert">
-            <input type="checkbox" checked={unlimitedApproval} onChange={(event) => update({ unlimitedApproval: event.target.checked })} />
-            Unlimited token approvals (dangerous — default is exact allowance)
-          </label>
-          <label className="rpc">
-            PulseChain RPC override
-            <input
-              className="rpc-input"
-              value={customRpc}
-              placeholder="https://…"
-              onChange={(event) => update({ customRpc: event.target.value })}
-            />
-            <small>
-              https only (http allowed for localhost). Override is tried last after BagSwap defaults — a bad RPC can still
-              lie about quotes if defaults fail. Reload after changing. Only use an RPC you trust.
-            </small>
-          </label>
-        </div>
+              Expert mode (allows slippage up to {MAX_EXPERT_SLIPPAGE_BIPS / 100}%; still requires typing CONFIRM for ≥15% impact)
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: 10, fontWeight: 500, lineHeight: 1.4, fontSize: 13 }}>
+              <input
+                type="checkbox"
+                checked={unlimitedApproval}
+                onChange={(event) => update({ unlimitedApproval: event.target.checked })}
+                style={{ width: 16, height: 16, marginTop: 2, flex: 'none', accentColor: '#22d3ee' }}
+              />
+              Unlimited token approvals (dangerous — default is exact allowance)
+            </label>
+            <label style={{ display: 'grid', gap: 8, fontSize: 13, fontWeight: 650 }}>
+              PulseChain RPC override
+              <input
+                value={customRpc}
+                placeholder="https://…"
+                onChange={(event) => update({ customRpc: event.target.value })}
+                style={{ ...fieldBg, width: '100%', height: 40, padding: '8px 10px', fontWeight: 500 }}
+              />
+              <small style={{ display: 'block', color: '#aaaaaa', fontSize: 12, fontWeight: 400, lineHeight: 1.45 }}>
+                https only (http allowed for localhost). Override is tried last after BagSwap defaults — a bad RPC can still
+                lie about quotes if defaults fail. Reload after changing. Only use an RPC you trust.
+              </small>
+            </label>
+          </div>
+        </>
       ) : null}
       <style>{`
         header:has(.settings) {
@@ -110,140 +228,7 @@ export function SettingsMenu() {
           font-weight: 650;
           line-height: 1;
           white-space: nowrap;
-        }
-        .settings .panel {
-          position: absolute;
-          right: 0;
-          top: calc(100% + 8px);
-          width: min(340px, 100%);
-          overflow: visible;
-          /* Solid opaque fill — CSS vars alone were reading as clear over the chart */
-          background-color: #1c2438;
-          background-image: none;
-          opacity: 1;
-          isolation: isolate;
-          border: 1px solid #2a3550;
-          border-radius: 16px;
-          padding: 16px;
-          box-shadow: 0 22px 50px rgba(2, 8, 23, 0.85);
-          z-index: 50;
-          display: grid;
-          gap: 14px;
-          color: #e8eefc;
-        }
-        .settings .panel label {
-          display: grid;
-          gap: 8px;
-          font-size: 13px;
-          font-weight: 650;
-          line-height: 1.3;
-        }
-        .pills {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .pills button,
-        .deadline input,
-        .settings .rpc-input {
-          box-sizing: border-box;
-          border: 1px solid #2a3550;
-          border-radius: 10px;
-          background: #222c42;
-          color: #e8eefc;
-          font-size: 13px;
-          font-weight: 650;
-        }
-        .pills button {
-          flex: 1 1 0;
-          min-width: 0;
-          height: 36px;
-          padding: 0 8px;
-        }
-        .pills button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-        .slip-custom {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          flex: 0 0 76px;
-          width: 76px;
-          height: 36px;
-          padding: 0 8px;
-          box-sizing: border-box;
-          border: 1px solid #2a3550;
-          border-radius: 10px;
-          background: #222c42;
-        }
-        .slip-custom input {
-          width: 100%;
-          min-width: 0;
-          border: 0;
-          padding: 0;
-          background: transparent;
-          color: var(--text);
-          font-size: 13px;
-          font-weight: 650;
-          text-align: right;
-        }
-        .slip-custom span { color: var(--text-muted); font-size: 13px; font-weight: 650; }
-        .deadline { display: flex; align-items: center; gap: 8px; }
-        .deadline input {
-          width: 72px;
-          height: 36px;
-          padding: 0 10px;
-          text-align: right;
-        }
-        .deadline span { color: var(--text-muted); font-size: 13px; font-weight: 500; }
-        .settings .panel label.expert {
-          display: flex;
-          flex-direction: row;
-          align-items: flex-start;
-          gap: 10px;
-          font-weight: 500;
-          line-height: 1.4;
-        }
-        .settings .panel label.expert input {
-          width: 16px;
-          height: 16px;
-          margin: 2px 0 0;
-          flex: none;
-          accent-color: var(--accent);
-        }
-        .fee-readout {
-          margin: 0;
-          padding-top: 12px;
-          border-top: 1px solid var(--line);
-          font-size: 13px;
-          font-weight: 650;
-          line-height: 1.4;
-        }
-        .fee-readout small, .settings .panel label small {
-          display: block;
-          margin-top: 6px;
-          color: var(--text-muted);
-          font-size: 12px;
-          font-weight: 400;
-          line-height: 1.45;
-        }
-        .settings .rpc-input {
-          width: 100%;
-          height: 40px;
-          padding: 8px 10px;
-          font-weight: 500;
-        }
-        @media (max-width: 720px) {
-          .settings .panel {
-            position: fixed;
-            left: 10px;
-            right: 10px;
-            bottom: 10px;
-            top: auto;
-            width: auto;
-            max-height: none;
-            overflow: visible;
-          }
-          .pills { flex-wrap: wrap; }
-          .pills button { flex: 1 1 64px; }
+          cursor: pointer;
         }
       `}</style>
     </div>
