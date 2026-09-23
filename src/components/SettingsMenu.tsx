@@ -116,9 +116,7 @@ export function SettingsMenu() {
           right: 0;
           top: calc(100% + 8px);
           width: min(340px, 100%);
-          max-height: min(70dvh, 540px);
-          overflow: auto;
-          overscroll-behavior: contain;
+          overflow: visible;
           background: var(--surface-2);
           border: 1px solid var(--line);
           border-radius: 16px;
@@ -237,7 +235,8 @@ export function SettingsMenu() {
             bottom: 10px;
             top: auto;
             width: auto;
-            max-height: min(560px, 62dvh);
+            max-height: none;
+            overflow: visible;
           }
           .pills { flex-wrap: wrap; }
           .pills button { flex: 1 1 64px; }
