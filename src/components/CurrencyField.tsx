@@ -8,6 +8,7 @@ export function CurrencyField({
   balance,
   balanceLoading,
   balancePlaceholder,
+  fiat,
   onChange,
   onPick,
   onMax,
@@ -19,6 +20,8 @@ export function CurrencyField({
   balance?: string
   balanceLoading?: boolean
   balancePlaceholder?: string
+  /** Estimated USD for this amount. Omit to hide the row. "—" means unpriced. */
+  fiat?: string
   onChange?: (value: string) => void
   onPick: () => void
   onMax?: () => void
@@ -57,6 +60,15 @@ export function CurrencyField({
           onChange={(event) => onChange?.(event.target.value.replace(/[^0-9.]/g, ''))}
         />
       </div>
+      {fiat != null ? (
+        <p
+          className="field-fiat"
+          aria-live="polite"
+          aria-label={fiat === '—' ? 'USD value unavailable' : fiat === '…' ? 'Estimating USD value' : undefined}
+        >
+          {fiat}
+        </p>
+      ) : null}
       <style>{`
         .field {
           background: var(--surface-2);
@@ -108,6 +120,17 @@ export function CurrencyField({
           color: var(--text);
         }
         .field input:read-only { opacity: 0.85; }
+        .field-fiat {
+          margin: 6px 0 0;
+          text-align: right;
+          color: var(--text-muted);
+          font-size: 13px;
+          line-height: 1.2;
+          font-variant-numeric: tabular-nums;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       `}</style>
     </div>
   )

@@ -11,7 +11,8 @@ import { listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useSwapTrade } from '@/hooks/useSwapTrade'
-import { formatAmount, formatRawAmount, parseTypedAmount } from '@/lib/format'
+import { useUsdPrices } from '@/hooks/useUsdPrices'
+import { formatAmount, formatRawAmount, formatUsd, parseTypedAmount } from '@/lib/format'
 import { priceImpactWarning, type BagTrade, type PulseQuote } from '@/lib/quotes'
 import { buildSwapCall, deadlineTimestamp, wrapKind } from '@/lib/swap'
 import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
@@ -28,6 +29,8 @@ import {
   type FeeRouterOrder
 } from '@/lib/atomicFeeSwap'
 import { recordLocalTx } from '@/lib/txLog'
+import { pricingAddress } from '@/lib/prices'
+import { decimalStringToBigInt, quotientToBigInt, swapSideFiatLabel, swapSideRaw } from '@/lib/swapFiat'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
 import { LimitForm } from './LimitForm'
@@ -91,6 +94,8 @@ export function SwapCard({
   const wrap = network.wrappedNative ? wrapKind(inputCurrency, outputCurrency) : null
   const inputBalance = useCurrencyBalance(inputCurrency, chainId)
   const outputBalance = useCurrencyBalance(outputCurrency, chainId)
+  const usdPrices = useUsdPrices(chainId, [input, output], true)
+  const wrappedNative = network.wrappedNative?.toLowerCase() ?? null
 
   const rawIn = parseTypedAmount(typed, field === 'INPUT' ? input.decimals : output.decimals) ?? 0n
   const { feeAmount, netAmount } = fee.enabled && field === 'INPUT' && !wrap ? splitFee(rawIn, fee.bps) : { feeAmount: 0n, netAmount: rawIn }
@@ -147,6 +152,37 @@ export function SwapCard({
   const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
   const shownOutput = field === 'OUTPUT' ? typed : trade ? formatAmount(trade.outputAmount) : lifi ? formatRawAmount(BigInt(lifi.estimate.toAmount), output.decimals) : wrap && typed ? typed : ''
+  const pricesLoading = usdPrices.isLoading
+  const fiatFor = (token: ListedToken, raw: bigint | null) => {
+    const key = pricingAddress(token, wrappedNative)
+    const priceUsd = key ? usdPrices.data?.quotes.get(key)?.usd : null
+    return swapSideFiatLabel(raw, token.decimals, priceUsd ?? null, pricesLoading, formatUsd)
+  }
+  const payFiat = fiatFor(
+    input,
+    swapSideRaw({
+      field,
+      side: 'pay',
+      typed,
+      inputDecimals: input.decimals,
+      outputDecimals: output.decimals,
+      wrap: Boolean(wrap),
+      tradeInputRaw: quotientToBigInt(trade?.inputAmount)
+    })
+  )
+  const receiveFiat = fiatFor(
+    output,
+    swapSideRaw({
+      field,
+      side: 'receive',
+      typed,
+      inputDecimals: input.decimals,
+      outputDecimals: output.decimals,
+      wrap: Boolean(wrap),
+      tradeOutputRaw: quotientToBigInt(trade?.outputAmount),
+      lifiOutputRaw: decimalStringToBigInt(lifi?.estimate.toAmount)
+    })
+  )
   const impact = priceImpactWarning(trade?.priceImpact)
   const needsTypedConfirm = impact === 'blocked' || impact === 'high'
 
@@ -538,6 +574,7 @@ export function SwapCard({
             label="You pay"
             token={input}
             value={shownInput}
+            fiat={payFiat}
             balance={inputBalance.formatted}
             onChange={(value) => {
               onField('INPUT')
@@ -565,6 +602,7 @@ export function SwapCard({
             label="You receive"
             token={output}
             value={shownOutput}
+            fiat={receiveFiat}
             balance={outputBalance.formatted}
             onChange={(value) => {
               onField('OUTPUT')
