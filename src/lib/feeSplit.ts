@@ -1,9 +1,10 @@
 /**
- * Legacy 50/50 fee settlement: separate wallet transfers before the swap.
+ * Legacy 50/50 fee settlement helpers (burn planning labels + optional separate transfers).
  *
- * PulseChain exact-input swaps use BagSwapFeeRouter instead when
- * `VITE_FEE_ROUTER` is set (one transaction). This module remains for
- * LI.FI chains and for PulseChain builds that have not configured the router.
+ * PulseChain exact-input swaps use BagSwapFeeRouter when `VITE_FEE_ROUTER` is set
+ * (one transaction). The Swap UI no longer calls `settleProtocolFee` before LI.FI
+ * or legacy venue swaps — that path could take the fee even if the swap failed.
+ * `settleProtocolFee` remains for scripts/tests or a future atomic aggregator path.
  * The burn half is a real on-chain movement:
  *   - fee token is YBAC → ERC-20 transfer to `YBAC_BURN_ADDRESS`
  *   - otherwise on PulseChain → best-venue swap with router `to` = burn address

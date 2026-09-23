@@ -39,9 +39,11 @@ const overrides = typeof localStorage === 'undefined' ? {} : rpcOverrides()
 const transports = Object.fromEntries(
   VIEM_CHAINS.map((chain) => {
     const override = overrides[String(chain.id)]
+    // Built-in RPCs first; custom override is last so a hostile/localStorage RPC cannot
+    // solely MITM quotes unless every default endpoint fails (audit M2).
     const urls = [
-      override,
-      ...(chain.rpcUrls.default.http ?? [])
+      ...(chain.rpcUrls.default.http ?? []),
+      override
     ].filter((value, index, list): value is string => Boolean(value) && list.indexOf(value) === index)
     return [
       chain.id,

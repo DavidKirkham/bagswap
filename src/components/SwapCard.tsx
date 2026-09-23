@@ -19,7 +19,7 @@ import { fetchLiFiQuote, lifiTokenAddress, type LiFiQuote } from '@/lib/lifi'
 import { useLiFiQuote } from '@/hooks/useLiFiQuote'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { simulateWrite, revertReason } from '@/lib/simulate'
-import { burnPlanLabel, planYbacBurn, settleProtocolFee, type BurnPlan } from '@/lib/feeSplit'
+import { burnPlanLabel, planYbacBurn, type BurnPlan } from '@/lib/feeSplit'
 import {
   assertFeeRouterMatches,
   burnOrderFields,
@@ -31,6 +31,7 @@ import {
 import { recordLocalTx } from '@/lib/txLog'
 import { pricingAddress } from '@/lib/prices'
 import { decimalStringToBigInt, quotientToBigInt, swapSideFiatLabel, swapSideRaw } from '@/lib/swapFiat'
+import { assertNoTransferTax, transferTaxHintFromRevert } from '@/lib/transferTax'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
 import { LimitForm } from './LimitForm'
@@ -98,10 +99,19 @@ export function SwapCard({
   const wrappedNative = network.wrappedNative?.toLowerCase() ?? null
 
   const rawIn = parseTypedAmount(typed, field === 'INPUT' ? input.decimals : output.decimals) ?? 0n
-  const { feeAmount, netAmount } = fee.enabled && field === 'INPUT' && !wrap ? splitFee(rawIn, fee.bps) : { feeAmount: 0n, netAmount: rawIn }
+  // Only skim a fee when BagSwapFeeRouter will collect it in the same swap tx.
+  // Separate fee-before-swap (LI.FI / legacy) is waived so the fee cannot stick if the swap fails (audit H1).
+  const { feeAmount, netAmount } =
+    fee.enabled && field === 'INPUT' && !wrap && atomicFee
+      ? splitFee(rawIn, fee.bps)
+      : { feeAmount: 0n, netAmount: rawIn }
   const { treasuryAmount, burnAmount } = splitFeeShares(feeAmount)
   const quoteTyped =
     field === 'INPUT' && feeAmount > 0n ? formatRawAmount(netAmount, input.decimals).replace(/,/g, '') : typed
+
+  useEffect(() => {
+    if (atomicFee && field === 'OUTPUT') onField('INPUT')
+  }, [atomicFee, field, onField])
 
   const { trade, quote: pulseQuote, alternatives, loading: pulseLoading, error: pulseError } = useSwapTrade(
     chainId === 369 && network.swapBackend === 'pulsex-v2' ? inputCurrency : undefined,
@@ -185,49 +195,6 @@ export function SwapCard({
   )
   const impact = priceImpactWarning(trade?.priceImpact)
   const needsTypedConfirm = impact === 'blocked' || impact === 'high'
-
-  async function payProtocolFee() {
-    if (!fee.recipient || feeAmount === 0n || !address || !client) return
-    const result = await settleProtocolFee({
-      client,
-      chainId,
-      account: address,
-      token: input,
-      feeAmount,
-      treasury: fee.recipient,
-      slippageBips,
-      deadlineMinutes,
-      wallet: {
-        sendNative: async (to, value) => sendTransactionAsync({ to, value, chainId }),
-        transferToken: async (token, to, amount) =>
-          writeContractAsync({
-            address: token,
-            abi: ERC20_ABI,
-            functionName: 'transfer',
-            args: [to, amount],
-            chainId
-          }),
-        writeSwap: async (router, call) =>
-          writeContractAsync({
-            address: router,
-            abi: ROUTER_ABI,
-            functionName: call.methodName as 'swapExactETHForTokens',
-            args: call.args as never,
-            value: BigInt(call.value),
-            chainId
-          } as never),
-        ensureAllowance,
-        wait: async (hash) => {
-          await client.waitForTransactionReceipt({ hash })
-        }
-      },
-      onStatus: setStatus,
-      record: (hash, summary) => {
-        recordLocalTx({ hash, kind: 'swap', summary, at: Date.now() })
-      }
-    })
-    setFeeWarning(result.warning)
-  }
 
   async function ensureAllowance(tokenAddress: `0x${string}`, spender: `0x${string}`, amount: bigint) {
     if (!address || !client) return
@@ -319,6 +286,10 @@ export function SwapCard({
       burnRouter: burn.burnRouter
     })
 
+    setStatus('Checking token transfer rules…')
+    await assertNoTransferTax({ client, account: address, token: input })
+    await assertNoTransferTax({ client, account: address, token: output })
+
     if (!input.isNative) {
       setStatus('Checking allowance…')
       await ensureAllowance(input.address as `0x${string}`, feeRouter, gross)
@@ -379,6 +350,9 @@ export function SwapCard({
     if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
     const venue = pulseQuote?.venue
     if (!venue) throw new Error('No verified venue selected for this route.')
+    setStatus('Checking token transfer rules…')
+    await assertNoTransferTax({ client, account: address, token: input })
+    await assertNoTransferTax({ client, account: address, token: output })
     const feeRouter = getFeeRouterAddress()
     if (current.tradeType === TradeType.EXACT_INPUT && feeAmount > 0n && feeRouter && chainId === 369) {
       await executeAtomicFeeSwap(current, venue.router, feeRouter)
@@ -386,9 +360,7 @@ export function SwapCard({
     }
     const call = buildSwapCall(current, slippageBips, address, deadlineMinutes)
     const amountIn = BigInt(current.maximumAmountIn(new Percent(slippageBips, 10_000)).quotient.toString())
-    if (feeAmount > 0n) {
-      await payProtocolFee()
-    }
+    // No separate fee settlement here — feeAmount is only non-zero on the atomic path above.
     if (!input.isNative) {
       setStatus('Checking allowance…')
       await ensureAllowance(input.address as `0x${string}`, venue.router, amountIn)
@@ -419,6 +391,9 @@ export function SwapCard({
   async function executeLifi() {
     if (!address || !client) return
     if (walletChainId !== chainId) throw new Error(`Switch wallet to ${network.name} (${network.id}) first.`)
+    setStatus('Checking token transfer rules…')
+    await assertNoTransferTax({ client, account: address, token: input })
+    await assertNoTransferTax({ client, account: address, token: output })
     setStatus('Refreshing aggregator quote…')
     const route = await fetchLiFiQuote({
       chainId,
@@ -429,10 +404,8 @@ export function SwapCard({
       slippageBips
     })
     if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
-    // LI.FI returns an arbitrary target, so the fee stays a separate transfer.
-    if (feeAmount > 0n) {
-      await payProtocolFee()
-    }
+    // LI.FI returns arbitrary calldata — BagSwap fee is waived on aggregator paths so a failed
+    // swap cannot leave the user having paid the fee with no trade (audit H1).
     const spender = route.estimate.approvalAddress as `0x${string}` | undefined
     if (!input.isNative && spender) {
       setStatus('Checking allowance…')
@@ -495,7 +468,8 @@ export function SwapCard({
       inputBalance.refetch()
       outputBalance.refetch()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transaction failed')
+      const raw = err instanceof Error ? err.message : 'Transaction failed'
+      setError(transferTaxHintFromRevert(raw) ?? raw)
     }
   }
 
@@ -604,17 +578,26 @@ export function SwapCard({
             value={shownOutput}
             fiat={receiveFiat}
             balance={outputBalance.formatted}
-            onChange={(value) => {
-              onField('OUTPUT')
-              onTyped(value)
-            }}
+            readOnly={atomicFee}
+            onChange={
+              atomicFee
+                ? undefined
+                : (value) => {
+                    onField('OUTPUT')
+                    onTyped(value)
+                  }
+            }
             onPick={() => setPicking('OUTPUT')}
           />
           <p className="fee-line">
             {fee.enabled && fee.recipient ? (
               <>
                 {feePolicyLabel(fee.bps)}
-                {atomicFee ? ' · included in this swap' : ''}
+                {atomicFee
+                  ? ' · included in this swap'
+                  : network.swapBackend === 'lifi'
+                    ? ' · waived on aggregator (fee only on PulseChain atomic swaps)'
+                    : ' · waived until PulseChain fee router is used'}
                 {feeAmount > 0n
                   ? ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} treasury · ${formatRawAmount(burnAmount, input.decimals)} ${input.symbol} burn)`
                   : ''}
@@ -624,7 +607,16 @@ export function SwapCard({
             )}
           </p>
           {atomicFee && fee.enabled ? (
-            <p className="fee-note">Included in this swap. One confirmation after any approval — no separate fee transfer.</p>
+            <p className="fee-note">
+              Included in this swap. One confirmation after any approval — no separate fee transfer. Exact “You receive”
+              entry is off while the fee is on so the 0.30% cannot be skipped — edit You pay instead.
+            </p>
+          ) : null}
+          {fee.enabled && fee.recipient && !atomicFee && !wrap ? (
+            <p className="fee-note">
+              BagSwap does not take a separate fee before aggregator or legacy swaps, so you cannot pay the fee if the
+              swap never completes.
+            </p>
           ) : null}
           {fee.enabled && fee.recipient ? (
             <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee) ?? (atomicFee ? 'The 0.30% fee is skimmed inside the swap, then the rest is traded.' : 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.')}</p>

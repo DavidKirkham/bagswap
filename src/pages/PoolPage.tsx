@@ -52,7 +52,7 @@ export function PoolPage() {
   const { address, isConnected } = useAccount()
   const client = usePublicClient({ chainId: 369 })
   const { writeContractAsync, isPending } = useWriteContract()
-  const { slippageBips, deadlineMinutes } = useSettings()
+  const { slippageBips, deadlineMinutes, unlimitedApproval } = useSettings()
   const { walletChainId } = useEnsureNetwork()
   const { positions, loading, error: positionsError, refetch } = useLpPositions(address, tokens)
   const [tokenA, setTokenA] = useState<ListedToken>(CURATED_TOKENS[0])
@@ -126,23 +126,32 @@ export function PoolPage() {
       args: [address, PULSEX_V2.router]
     })
     if (allowance >= amount) return
+    // Match swap / remove-LP: exact amount by default; unlimited only when settings allow it.
+    const approveAmount = unlimitedApproval ? maxUint256 : amount
     const sim = await simulateWrite(client, {
       account: address,
       address: token.address as `0x${string}`,
       abi: ERC20_ABI,
       functionName: 'approve',
-      args: [PULSEX_V2.router, maxUint256]
+      args: [PULSEX_V2.router, approveAmount]
     })
     if (!sim.ok) throw new Error(sim.reason)
     const hash = await writeContractAsync({
       address: token.address as `0x${string}`,
       abi: ERC20_ABI,
       functionName: 'approve',
-      args: [PULSEX_V2.router, maxUint256],
+      args: [PULSEX_V2.router, approveAmount],
       chainId: 369
     })
     await client.waitForTransactionReceipt({ hash })
-    recordLocalTx({ hash, kind: 'approve', summary: `Approve ${token.symbol} for PulseX V2 LP`, at: Date.now() })
+    recordLocalTx({
+      hash,
+      kind: 'approve',
+      summary: unlimitedApproval
+        ? `Approve unlimited ${token.symbol} for PulseX V2 LP`
+        : `Approve ${token.symbol} for PulseX V2 LP`,
+      at: Date.now()
+    })
   }
 
   async function addLiquidity() {
@@ -331,7 +340,8 @@ export function PoolPage() {
         </button>
         <TxStatus hash={txHash} chainId={369} message={status} error={error} />
         <p className="fine">
-          Slippage {(slippageBips / 100).toFixed(2)}% · deadline {deadlineMinutes} minutes · PulseX V2 router
+          Slippage {(slippageBips / 100).toFixed(2)}% · deadline {deadlineMinutes} minutes · PulseX V2 router ·{' '}
+          {unlimitedApproval ? 'unlimited token approvals' : 'exact token approvals'}
         </p>
         <TokenModal
           open={picking !== null}

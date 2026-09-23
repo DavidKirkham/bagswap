@@ -103,7 +103,7 @@ export function TokenModal({
           {showImport && imported ? (
             <TokenOption
               token={imported}
-              detail="Unknown / imported — unverified contract. Scam and honeypot risk. Not a safety guarantee if you continue."
+              detail="Unknown / imported — unverified contract. Scam, honeypot, and fee-on-transfer / tax-token risk. Not a safety guarantee if you continue."
               selected={Boolean(selected && currencyKey(selected) === currencyKey(imported))}
               balance={importBalance}
               showBalance={connected}

@@ -1,7 +1,7 @@
 /**
  * PulseChain exact-input swaps through BagSwapFeeRouter: one transaction pulls the
- * gross input, skims 30 bps, and swaps the rest. LI.FI stays on the legacy
- * sequential fee until a non-arbitrary integrator path exists.
+ * gross input, skims 30 bps, and swaps the rest. Aggregator (LI.FI) paths waive the
+ * BagSwap fee rather than settling it in separate txs before the swap.
  */
 import { Percent } from '@uniswap/sdk-core'
 import { decodeEventLog, getAddress, zeroAddress, type PublicClient, type TransactionReceipt } from 'viem'
