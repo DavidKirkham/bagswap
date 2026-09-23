@@ -207,25 +207,48 @@ export function MarketPanel({
         )}
       </div>
       <style>{`
-        .market { padding: 28px; min-height: 420px; }
+        .market { padding: 28px; min-height: 420px; min-width: 0; overflow: hidden; }
         .market h2 { margin: 0; font-family: var(--font-display); font-size: 32px; }
-        .lede { color: var(--violet); margin: 6px 0 18px; }
+        .lede { color: var(--violet); margin: 6px 0 18px; overflow-wrap: anywhere; }
         dl { display: grid; gap: 12px; margin: 0 0 16px; }
-        dl div { display: flex; justify-content: space-between; gap: 16px; }
-        dt { color: var(--text-muted); }
-        dd { margin: 0; text-align: right; }
-        .fee { color: var(--text-muted); font-size: 13px; }
-        .chart { width: 100%; height: 280px; border: 0; border-radius: 16px; margin: 12px 0; }
+        dl div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        dt { color: var(--text-muted); flex: 0 1 auto; }
+        dd { margin: 0; text-align: right; flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+        .fee { color: var(--text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+        .chart {
+          display: block;
+          width: 100%;
+          height: 280px;
+          max-height: min(280px, 42vh);
+          border: 0;
+          border-radius: 16px;
+          margin: 12px 0;
+          background: var(--surface);
+        }
         .meta h3 { margin: 16px 0 8px; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+        .meta p, .venues { overflow-wrap: anywhere; }
         .alts { margin: 0 0 16px; color: var(--text-muted); font-size: 13px; }
-        .alts summary { cursor: pointer; color: var(--accent); }
+        .alts summary { cursor: pointer; color: var(--accent); min-height: 40px; display: inline-flex; align-items: center; }
         .alts ul { list-style: none; padding: 8px 0 0; margin: 0; display: grid; gap: 8px; }
-        .alts li { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+        .alts li { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
         .alts li.on { border-color: var(--accent); background: var(--accent-soft); }
         .alts em { color: var(--accent); font-style: normal; font-size: 12px; }
         .venues { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 13px; color: var(--text-muted); }
         .impact-medium dd { color: #c48a12; font-weight: 700; }
         .impact-high dd, .impact-blocked dd { color: var(--danger); font-weight: 700; }
+        @media (max-width: 960px) {
+          .market { min-height: 0; }
+          .chart { height: 220px; max-height: min(220px, 36vh); }
+        }
+        @media (max-width: 720px) {
+          .market { padding: 16px; }
+          .market h2 { font-size: 24px; }
+          .chart { height: 180px; max-height: min(180px, 32vh); }
+        }
+        @media (max-width: 480px) {
+          .market { padding: 14px; }
+          .chart { height: 160px; max-height: 160px; }
+        }
       `}</style>
     </aside>
   )

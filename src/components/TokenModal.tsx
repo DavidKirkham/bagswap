@@ -167,13 +167,21 @@ export function TokenModal({
       <style>{`
         .modal-backdrop {
           position: fixed; inset: 0; background: rgba(8, 14, 24, 0.78);
-          display: grid; place-items: center; padding: 24px; z-index: 40;
+          display: grid; place-items: center; z-index: 40;
+          padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
         }
-        .modal { width: min(480px, 100%); max-height: min(72vh, 640px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-        .modal header { display: flex; justify-content: space-between; align-items: center; }
+        .modal {
+          width: min(480px, 100%);
+          max-height: min(72dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px), 640px);
+          padding: 20px; display: flex; flex-direction: column; gap: 14px;
+        }
+        .modal header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
         .modal h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
-        .modal input { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); color: var(--text); }
-        .token-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+        .modal input {
+          border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+          min-height: 44px; background: var(--surface-2); color: var(--text);
+        }
+        .token-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; -webkit-overflow-scrolling: touch; }
         .token-section {
           position: sticky; top: 0; z-index: 1;
           margin: 6px 0 0; padding: 8px 8px 4px;
@@ -183,9 +191,9 @@ export function TokenModal({
         }
         .token-row {
           display: flex; align-items: center; gap: 12px; border: 0; background: transparent;
-          text-align: left; padding: 10px 8px; border-radius: 12px; color: inherit;
+          text-align: left; padding: 12px 8px; min-height: 52px; border-radius: 12px; color: inherit;
         }
-        .token-row:hover { background: var(--accent-soft); }
+        .token-row:hover, .token-row:focus-visible { background: var(--accent-soft); }
         .token-row:disabled { opacity: 0.45; }
         .token-copy { flex: 1; min-width: 0; }
         .token-copy strong, .token-copy span { display: block; }
@@ -198,9 +206,19 @@ export function TokenModal({
           color: var(--text); white-space: nowrap;
         }
         .token-balance.muted { color: var(--text-dim); font-weight: 500; }
-        .star { flex: none; width: 1.4em; text-align: center; color: var(--accent); font-size: 16px; }
-        .ghost { border: 0; background: transparent; font-size: 28px; line-height: 1; color: inherit; }
-        .empty { margin: 16px 8px; color: var(--text-muted); }
+        .star {
+          flex: none; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+          color: var(--accent); font-size: 16px;
+        }
+        .ghost {
+          border: 0; background: transparent; font-size: 28px; line-height: 1; color: inherit;
+          min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .empty { margin: 16px 8px; color: var(--text-muted); overflow-wrap: anywhere; }
+        @media (max-width: 480px) {
+          .modal { padding: 16px; max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px)); }
+          .modal h2 { font-size: 20px; }
+        }
       `}</style>
     </div>
   )

@@ -9,14 +9,17 @@ const panelStyle: CSSProperties = {
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  width: 'min(380px, calc(100vw - 24px))',
-  maxHeight: 'min(90dvh, 720px)',
+  width: 'min(380px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))',
+  maxHeight:
+    'min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px), 720px)',
   overflow: 'auto',
+  WebkitOverflowScrolling: 'touch',
   backgroundColor: '#000000',
   color: '#ffffff',
   border: '1px solid #333333',
   borderRadius: 16,
   padding: 16,
+  paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))',
   boxShadow: '0 24px 64px rgba(0, 0, 0, 0.85)',
   zIndex: 10000,
   display: 'grid',
@@ -76,9 +79,11 @@ export function SettingsMenu() {
                   background: '#111',
                   color: '#fff',
                   borderRadius: 999,
-                  padding: '6px 12px',
+                  padding: '10px 14px',
+                  minHeight: 44,
                   fontWeight: 650,
                   cursor: 'pointer',
+                  WebkitTapHighlightColor: 'rgba(34, 211, 238, 0.22)',
                 }}
               >
                 Close
@@ -86,7 +91,7 @@ export function SettingsMenu() {
             </div>
             <label style={{ display: 'grid', gap: 8, fontSize: 13, fontWeight: 650 }}>
               Slippage tolerance
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {[10, 50, 100].map((bips) => (
                   <button
                     key={bips}
@@ -94,12 +99,14 @@ export function SettingsMenu() {
                     onClick={() => update({ slippageBips: bips })}
                     style={{
                       ...fieldBg,
-                      flex: 1,
-                      height: 36,
+                      flex: '1 1 64px',
+                      minHeight: 44,
+                      height: 44,
                       cursor: 'pointer',
                       backgroundColor: slippageBips === bips ? '#22d3ee' : '#111111',
                       color: slippageBips === bips ? '#041016' : '#ffffff',
                       borderColor: slippageBips === bips ? '#22d3ee' : '#333333',
+                      WebkitTapHighlightColor: 'rgba(34, 211, 238, 0.22)',
                     }}
                   >
                     {bips / 100}%
@@ -111,7 +118,8 @@ export function SettingsMenu() {
                     alignItems: 'center',
                     gap: 4,
                     flex: '0 0 76px',
-                    height: 36,
+                    minHeight: 44,
+                    height: 44,
                     padding: '0 8px',
                     boxSizing: 'border-box',
                     border: '1px solid #333',
@@ -214,21 +222,27 @@ export function SettingsMenu() {
           justify-content: space-between;
           align-items: flex-start;
           gap: 16px;
+          flex-wrap: wrap;
         }
         header:has(.settings) > div:first-child { min-width: 0; flex: 1; }
-        .header-actions { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+        .header-actions { display: flex; align-items: stretch; gap: 8px; flex: none; flex-wrap: wrap; }
         .settings { position: relative; flex: none; z-index: 20; }
         .gear {
           border: 1px solid #2a3550;
           background: #1c2438;
           border-radius: 999px;
-          padding: 8px 14px;
+          padding: 10px 14px;
+          min-height: 40px;
           color: var(--text-muted);
           font-size: 13px;
           font-weight: 650;
           line-height: 1;
           white-space: nowrap;
           cursor: pointer;
+          -webkit-tap-highlight-color: rgba(34, 211, 238, 0.22);
+        }
+        @media (max-width: 720px) {
+          .gear { min-height: 44px; }
         }
       `}</style>
     </div>
