@@ -91,7 +91,7 @@ export function SettingsMenu() {
         </div>
       ) : null}
       <style>{`
-        header:has(> .settings) {
+        header:has(.settings) {
           position: relative;
           z-index: 4;
           display: flex;
@@ -99,7 +99,8 @@ export function SettingsMenu() {
           align-items: flex-start;
           gap: 16px;
         }
-        header:has(> .settings) > div { min-width: 0; flex: 1; }
+        header:has(.settings) > div:first-child { min-width: 0; flex: 1; }
+        .header-actions { position: relative; }
         .settings { position: static; flex: none; }
         .gear {
           border: 1px solid var(--line);
