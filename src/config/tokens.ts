@@ -3,6 +3,8 @@ import { PULSECHAIN_ID, WPLS_ADDRESS } from './chain'
 import type { BagNetwork } from './networks'
 import { getNetwork } from './networks'
 
+export const ETHEREUM_ID = 1 as const
+
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 const NATIVE_SENTINEL = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
 
@@ -72,6 +74,22 @@ export const PLSX = new Token(PULSECHAIN_ID, '0x95B303987A60C71504D99Aa1b13B4DA0
 export const INC = new Token(PULSECHAIN_ID, '0x2fa878Ab3F87CC1C9737Fc071108F904c0B0C95d', 18, 'INC', 'Incentive')
 export const HEX = new Token(PULSECHAIN_ID, '0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39', 8, 'HEX', 'HEX')
 export const EHEX = new Token(PULSECHAIN_ID, '0x57fde0a71132198BBeC939B98976993d8D89D225', 8, 'eHEX', 'HEX from Ethereum')
+/**
+ * Canonical HEX on Ethereum. PulseChain-facing UIs call this eHEX so it is
+ * distinct from PulseChain HEX (same address on chain 369, different asset).
+ * On-chain symbol is HEX; decimals are 8.
+ */
+export const ETHEREUM_HEX_ADDRESS = '0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39' as const
+export const ETHEREUM_EHEX: ListedToken = {
+  chainId: ETHEREUM_ID,
+  address: ETHEREUM_HEX_ADDRESS,
+  symbol: 'eHEX',
+  name: 'HEX',
+  decimals: 8,
+  logoURI:
+    'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39/logo.png',
+  source: 'curated'
+}
 export const DAI = new Token(PULSECHAIN_ID, '0xefD766cCb38EaF1dfd701853BFCe31359239F305', 18, 'DAI', 'Dai from Ethereum')
 export const USDC = new Token(PULSECHAIN_ID, '0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07', 6, 'USDC', 'USD Coin from Ethereum')
 export const USDT = new Token(PULSECHAIN_ID, '0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f', 6, 'USDT', 'Tether USD from Ethereum')
@@ -109,6 +127,9 @@ export const CURATED_TOKENS: ListedToken[] = [
     source: 'curated'
   }
 ]
+
+/** Pinned picker tokens for Ethereum. Remote lists are sliced and often omit HEX. */
+export const ETHEREUM_CURATED_TOKENS: ListedToken[] = [ETHEREUM_EHEX]
 
 export const NINEINCH = new Token(PULSECHAIN_ID, '0x3ca80d83277e721171284667829c686527B8b3c5', 18, '9INCH', '9INCH')
 

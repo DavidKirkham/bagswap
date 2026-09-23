@@ -5,6 +5,8 @@ import { ERC20_ABI } from '@/config/abis'
 import { getNetwork, NETWORK_BY_ID, toViemChain } from '@/config/networks'
 import {
   CURATED_TOKENS,
+  ETHEREUM_CURATED_TOKENS,
+  ETHEREUM_ID,
   currencyKey,
   nativeListed,
   wrappedListed,
@@ -97,7 +99,10 @@ export function useTokenList(chainId: number) {
     const wrapped = wrappedListed(network)
     if (wrapped) starter.push(wrapped)
     const curated = chainId === 369 ? CURATED_TOKENS : []
-    return mergeLists([...starter, ...curated, ...remote])
+    const ethereumCurated = chainId === ETHEREUM_ID ? ETHEREUM_CURATED_TOKENS : []
+    const pinned = new Set(ethereumCurated.map((token) => currencyKey(token)))
+    const extras = pinned.size ? remote.filter((token) => !pinned.has(currencyKey(token))) : remote
+    return mergeLists([...starter, ...ethereumCurated, ...curated, ...extras])
   }, [chainId, network, remote])
 }
 
