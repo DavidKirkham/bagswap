@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
 import { CurrencyField } from '@/components/CurrencyField'
@@ -66,6 +66,7 @@ export function PoolPage() {
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
   const [removing, setRemoving] = useState<LpPosition | null>(null)
+  const quoteGeneration = useRef(0)
 
   const currencyA = listedToToken(tokenA)
   const currencyB = listedToToken(tokenB)
@@ -76,6 +77,7 @@ export function PoolPage() {
 
   useEffect(() => {
     if (!client) return
+    const generation = quoteGeneration.current
     const decimals = field === 'A' ? tokenA.decimals : tokenB.decimals
     const raw = parseTypedAmount(independentAmount, decimals)
     if (!raw) {
@@ -84,10 +86,11 @@ export function PoolPage() {
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
+      if (cancelled || generation !== quoteGeneration.current) return
       setHint({ tone: 'muted', text: 'Reading the PulseX V2 pool…' })
       void quoteAddLiquidity(client, tokenA, tokenB, field, raw)
         .then((quote) => {
-          if (cancelled) return
+          if (cancelled || generation !== quoteGeneration.current) return
           if (quote.mode === 'invalid') {
             setHint({ tone: 'danger', text: quote.message })
             return
@@ -103,7 +106,9 @@ export function PoolPage() {
           setHint({ tone: 'muted', text: 'The other amount matches the current pool price.' })
         })
         .catch(() => {
-          if (!cancelled) setHint({ tone: 'danger', text: 'Could not read the pool price. Enter both amounts manually.' })
+          if (!cancelled && generation === quoteGeneration.current) {
+            setHint({ tone: 'danger', text: 'Could not read the pool price. Enter both amounts manually.' })
+          }
         })
     }, 250)
     return () => {
@@ -188,6 +193,18 @@ export function PoolPage() {
       const nativeA = isNativeListed(tokenA)
       const nativeB = isNativeListed(tokenB)
 
+      const chainClient = client
+      async function finishAdd(hash: `0x${string}`) {
+        const receipt = await chainClient.waitForTransactionReceipt({ hash })
+        if (receipt.status !== 'success') throw new Error('The liquidity transaction reverted on-chain.')
+        recordLocalTx({
+          hash,
+          kind: 'add-liquidity',
+          summary: `Add ${tokenA.symbol}/${tokenB.symbol} on PulseX V2`,
+          at: Date.now()
+        })
+      }
+
       if (nativeA || nativeB) {
         const token = nativeA ? tokenB : tokenA
         const tokenAmount = nativeA ? rawB : rawA
@@ -213,13 +230,7 @@ export function PoolPage() {
           chainId: 369
         })
         setTxHash(hash)
-        await client.waitForTransactionReceipt({ hash })
-        recordLocalTx({
-          hash,
-          kind: 'add-liquidity',
-          summary: `Add ${tokenA.symbol}/${tokenB.symbol} on PulseX V2`,
-          at: Date.now()
-        })
+        await finishAdd(hash)
       } else {
         await approveIfNeeded(tokenA, rawA)
         await approveIfNeeded(tokenB, rawB)
@@ -257,16 +268,17 @@ export function PoolPage() {
           chainId: 369
         })
         setTxHash(hash)
-        await client.waitForTransactionReceipt({ hash })
-        recordLocalTx({
-          hash,
-          kind: 'add-liquidity',
-          summary: `Add ${tokenA.symbol}/${tokenB.symbol} on PulseX V2`,
-          at: Date.now()
-        })
+        await finishAdd(hash)
       }
       setStatus('Liquidity added.')
+      // Ignore an in-flight pool quote so it cannot refill the inputs we just cleared.
+      quoteGeneration.current += 1
+      setAmountA('')
+      setAmountB('')
+      setHint(null)
       refetch()
+      void balanceA.refetch()
+      void balanceB.refetch()
     } catch (err) {
       setError(liquidityErrorMessage(err))
       setStatus(null)
