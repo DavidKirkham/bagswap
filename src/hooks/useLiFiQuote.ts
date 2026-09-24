@@ -12,6 +12,8 @@ export function useLiFiQuote(params: {
   output: ListedToken
   fromAmount: bigint
   fromAddress?: string
+  /** When set (fee skimmer path), LI.FI pays out to this wallet while fromAddress is the skimmer. */
+  toAddress?: string
   slippageBips: number
 }) {
   const [quote, setQuote] = useState<LiFiQuote | null>(null)
@@ -34,6 +36,7 @@ export function useLiFiQuote(params: {
         toToken: lifiTokenAddress(params.output),
         fromAmount: params.fromAmount.toString(),
         fromAddress: params.fromAddress || LIFI_QUOTE_PLACEHOLDER,
+        toAddress: params.toAddress,
         slippageBips: params.slippageBips
       })
         .then((next) => {
@@ -61,6 +64,7 @@ export function useLiFiQuote(params: {
     params.output,
     params.fromAmount,
     params.fromAddress,
+    params.toAddress,
     params.slippageBips
   ])
 

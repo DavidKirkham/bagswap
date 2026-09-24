@@ -4,8 +4,14 @@ import { getAddress, maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useSendTransaction, useWriteContract } from 'wagmi'
 import { ERC20_ABI, ROUTER_ABI, WETH9_ABI } from '@/config/abis'
 import { FEE_ROUTER_ABI, getFeeRouterAddress, pulseAtomicFeeEnabled } from '@/config/feeRouter'
+import {
+  FEE_SKIMMER_ABI,
+  getFeeSkimmerAddress,
+  lifiAtomicFeeEnabled,
+  LIFI_DIAMOND
+} from '@/config/feeSkimmer'
 import { WPLS_ADDRESS } from '@/config/chain'
-import { getFeeConfig, splitFee, splitFeeShares, feePolicyLabel } from '@/config/fees'
+import { getFeeConfig, splitFee, splitFeeShares, feePolicyLabel, feePolicyLabelTreasury } from '@/config/fees'
 import { explorerTxUrl, getNetwork } from '@/config/networks'
 import { isNativeListed, listedToToken, type ListedToken } from '@/config/tokens'
 import { useSettings } from '@/hooks/useSettings'
@@ -75,7 +81,10 @@ export function SwapCard({
 }) {
   const network = getNetwork(chainId)
   const fee = getFeeConfig()
-  const atomicFee = fee.enabled && pulseAtomicFeeEnabled(chainId) && network.swapBackend === 'pulsex-v2'
+  const pulseAtomic = fee.enabled && pulseAtomicFeeEnabled(chainId) && network.swapBackend === 'pulsex-v2'
+  const feeSkimmer = getFeeSkimmerAddress(chainId)
+  const lifiAtomic = fee.enabled && network.swapBackend === 'lifi' && lifiAtomicFeeEnabled(chainId)
+  const atomicFee = pulseAtomic || lifiAtomic
   const { address, isConnected, connector } = useAccount()
   const { walletChainId } = useEnsureNetwork()
   const client = usePublicClient({ chainId })
@@ -104,13 +113,16 @@ export function SwapCard({
   const wrappedNative = network.wrappedNative?.toLowerCase() ?? null
 
   const rawIn = parseTypedAmount(typed, field === 'INPUT' ? input.decimals : output.decimals) ?? 0n
-  // Only skim a fee when BagSwapFeeRouter will collect it in the same swap tx.
-  // Separate fee-before-swap (LI.FI / legacy) is waived so the fee cannot stick if the swap fails (audit H1).
+  // Only skim a fee when an atomic on-chain helper collects it in the same swap tx
+  // (BagSwapFeeRouter on Pulse, BagSwapFeeSkimmer on LI.FI chains). Missing addresses
+  // fail-closed / waive the fee so it cannot stick if the swap fails (audit H1).
   const { feeAmount, netAmount } =
     fee.enabled && field === 'INPUT' && !wrap && atomicFee
       ? splitFee(rawIn, fee.bps)
       : { feeAmount: 0n, netAmount: rawIn }
-  const { treasuryAmount, burnAmount } = splitFeeShares(feeAmount)
+  const { treasuryAmount, burnAmount } = pulseAtomic
+    ? splitFeeShares(feeAmount)
+    : { treasuryAmount: feeAmount, burnAmount: 0n }
   const quoteTyped =
     field === 'INPUT' && feeAmount > 0n ? formatRawAmount(netAmount, input.decimals).replace(/,/g, '') : typed
 
@@ -136,7 +148,9 @@ export function SwapCard({
     input,
     output,
     fromAmount: netAmount,
-    fromAddress: address,
+    // Skimmer path: quote as if the skimmer spends net; user receives via toAddress.
+    fromAddress: lifiAtomic && feeSkimmer ? feeSkimmer : address,
+    toAddress: lifiAtomic && feeSkimmer && address ? address : undefined,
     slippageBips
   })
 
@@ -151,7 +165,7 @@ export function SwapCard({
   }, [lifi, lifiLoading, lifiError, pulseLoading, pulseError, pulseQuote, alternatives, onQuote])
 
   useEffect(() => {
-    if (!fee.enabled || feeAmount === 0n || wrap || !client) {
+    if (!fee.enabled || feeAmount === 0n || wrap || !client || !pulseAtomic) {
       setBurnPlan(null)
       return
     }
@@ -162,7 +176,7 @@ export function SwapCard({
     return () => {
       cancelled = true
     }
-  }, [burnAmount, chainId, client, fee.enabled, feeAmount, input, wrap])
+  }, [burnAmount, chainId, client, fee.enabled, feeAmount, input, wrap, pulseAtomic])
 
   const loading = pulseLoading || lifiLoading
   const shownInput = field === 'INPUT' ? typed : trade ? formatAmount(trade.inputAmount) : wrap && typed ? typed : ''
@@ -399,43 +413,158 @@ export function SwapCard({
     setStatus('Checking token transfer rules…')
     await assertNoTransferTax({ client, account: address, token: input })
     await assertNoTransferTax({ client, account: address, token: output })
+
+    const skimmer = feeSkimmer
+    const useSkimmer = lifiAtomic && skimmer !== null && feeAmount > 0n
+
     setStatus('Refreshing aggregator quote…')
     const route = await fetchLiFiQuote({
       chainId,
       fromToken: lifiTokenAddress(input),
       toToken: lifiTokenAddress(output),
       fromAmount: netAmount.toString(),
-      fromAddress: address,
+      fromAddress: useSkimmer ? skimmer : address,
+      toAddress: useSkimmer ? address : undefined,
       slippageBips
     })
     if (!route.transactionRequest) throw new Error('Aggregator returned no transaction to sign.')
-    // LI.FI returns arbitrary calldata — BagSwap fee is waived on aggregator paths so a failed
-    // swap cannot leave the user having paid the fee with no trade (audit H1).
-    const spender = route.estimate.approvalAddress as `0x${string}` | undefined
-    if (!input.isNative && spender) {
-      setStatus('Checking allowance…')
-      await ensureAllowance(input.address as `0x${string}`, spender, netAmount)
-    }
-    try {
-      await client.call({
-        account: address,
+
+    if (!useSkimmer || !skimmer) {
+      // No skimmer configured — waive BagSwap fee (audit H1: never fee-before-swap).
+      const spender = route.estimate.approvalAddress as `0x${string}` | undefined
+      if (!input.isNative && spender) {
+        setStatus('Checking allowance…')
+        await ensureAllowance(input.address as `0x${string}`, spender, netAmount)
+      }
+      try {
+        await client.call({
+          account: address,
+          to: route.transactionRequest.to,
+          data: route.transactionRequest.data,
+          value: BigInt(route.transactionRequest.value || '0')
+        })
+      } catch (err) {
+        throw new Error(`Swap simulation reverted: ${revertReason(err)}`)
+      }
+      setStatus('Confirm swap in wallet…')
+      const hash = await sendTransactionAsync({
         to: route.transactionRequest.to,
         data: route.transactionRequest.data,
-        value: BigInt(route.transactionRequest.value || '0')
+        value: BigInt(route.transactionRequest.value || '0'),
+        chainId
       })
-    } catch (err) {
-      throw new Error(`Swap simulation reverted: ${revertReason(err)}`)
+      setTxHash(hash)
+      await client.waitForTransactionReceipt({ hash })
+      recordLocalTx({ hash, kind: 'swap', summary: `Aggregator swap ${input.symbol} → ${output.symbol}`, at: Date.now() })
+      return
     }
-    setStatus('Confirm swap in wallet…')
-    const hash = await sendTransactionAsync({
-      to: route.transactionRequest.to,
-      data: route.transactionRequest.data,
-      value: BigInt(route.transactionRequest.value || '0'),
-      chainId
+
+    const target = getAddress(route.transactionRequest.to)
+    const approvalAddress = route.estimate.approvalAddress
+      ? getAddress(route.estimate.approvalAddress)
+      : target
+    setStatus('Checking fee skimmer…')
+    const [onFeeBps, onTreasury, onPaused, targetOk] = await client.multicall({
+      allowFailure: false,
+      contracts: [
+        { address: skimmer, abi: FEE_SKIMMER_ABI, functionName: 'feeBps' },
+        { address: skimmer, abi: FEE_SKIMMER_ABI, functionName: 'treasury' },
+        { address: skimmer, abi: FEE_SKIMMER_ABI, functionName: 'paused' },
+        { address: skimmer, abi: FEE_SKIMMER_ABI, functionName: 'allowedTarget', args: [target] }
+      ]
     })
+    if (Number(onFeeBps) !== fee.bps) throw new Error('Fee skimmer rate does not match this build.')
+    if (!fee.recipient || getAddress(onTreasury) !== getAddress(fee.recipient)) {
+      throw new Error('Fee skimmer treasury does not match this build.')
+    }
+    if (onPaused) throw new Error('BagSwap fee skimmer is paused.')
+    if (!targetOk) {
+      throw new Error(
+        `LI.FI call target ${target} is not allowlisted on the fee skimmer (expected LI.FI Diamond ${LIFI_DIAMOND}).`
+      )
+    }
+    const preview = await client.readContract({
+      address: skimmer,
+      abi: FEE_SKIMMER_ABI,
+      functionName: 'previewFee',
+      args: [rawIn]
+    })
+    const previewFeeAmt = preview[0]
+    const previewNet = preview[1]
+    if (previewFeeAmt !== feeAmount || previewNet !== netAmount) {
+      throw new Error('Fee skimmer split does not match the quote. Refresh and try again.')
+    }
+
+    const callValue = BigInt(route.transactionRequest.value || '0')
+    let hash: `0x${string}`
+    if (input.isNative) {
+      if (callValue !== netAmount) {
+        throw new Error('LI.FI native value does not match the net amount after fee.')
+      }
+      const sim = await simulateWrite(client, {
+        account: address,
+        address: skimmer,
+        abi: FEE_SKIMMER_ABI,
+        functionName: 'executeNative',
+        args: [rawIn, target, route.transactionRequest.data],
+        value: rawIn
+      })
+      if (!sim.ok) throw new Error(`Swap simulation reverted: ${sim.reason}`)
+      setStatus('Confirm swap in wallet…')
+      hash = await writeContractAsync({
+        address: skimmer,
+        abi: FEE_SKIMMER_ABI,
+        functionName: 'executeNative',
+        args: [rawIn, target, route.transactionRequest.data],
+        value: rawIn,
+        chainId
+      } as never)
+    } else {
+      if (callValue !== 0n) {
+        throw new Error('Unexpected native value on an ERC-20 LI.FI route through the fee skimmer.')
+      }
+      setStatus('Checking allowance…')
+      await ensureAllowance(input.address as `0x${string}`, skimmer, rawIn)
+      const sim = await simulateWrite(client, {
+        account: address,
+        address: skimmer,
+        abi: FEE_SKIMMER_ABI,
+        functionName: 'executeTokens',
+        args: [
+          input.address as `0x${string}`,
+          rawIn,
+          approvalAddress,
+          target,
+          route.transactionRequest.data,
+          0n
+        ],
+        value: 0n
+      })
+      if (!sim.ok) throw new Error(`Swap simulation reverted: ${sim.reason}`)
+      setStatus('Confirm swap in wallet…')
+      hash = await writeContractAsync({
+        address: skimmer,
+        abi: FEE_SKIMMER_ABI,
+        functionName: 'executeTokens',
+        args: [
+          input.address as `0x${string}`,
+          rawIn,
+          approvalAddress,
+          target,
+          route.transactionRequest.data,
+          0n
+        ],
+        chainId
+      } as never)
+    }
     setTxHash(hash)
     await client.waitForTransactionReceipt({ hash })
-    recordLocalTx({ hash, kind: 'swap', summary: `Aggregator swap ${input.symbol} → ${output.symbol}`, at: Date.now() })
+    recordLocalTx({
+      hash,
+      kind: 'swap',
+      summary: `Aggregator swap ${input.symbol} → ${output.symbol} (fee skimmer)`,
+      at: Date.now()
+    })
   }
 
   async function onSubmit() {
@@ -662,14 +791,16 @@ export function SwapCard({
           <p className="fee-line">
             {fee.enabled && fee.recipient ? (
               <>
-                {feePolicyLabel(fee.bps)}
+                {lifiAtomic ? feePolicyLabelTreasury(fee.bps) : feePolicyLabel(fee.bps)}
                 {atomicFee
                   ? ' · included in this swap'
                   : network.swapBackend === 'lifi'
-                    ? ' · waived on aggregator (fee only on PulseChain atomic swaps)'
+                    ? ' · waived until a fee skimmer address is configured for this chain'
                     : ' · waived until PulseChain fee router is used'}
                 {feeAmount > 0n
-                  ? ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} treasury · ${formatRawAmount(burnAmount, input.decimals)} ${input.symbol} burn)`
+                  ? lifiAtomic
+                    ? ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} → treasury)`
+                    : ` (${formatRawAmount(treasuryAmount, input.decimals)} ${input.symbol} treasury · ${formatRawAmount(burnAmount, input.decimals)} ${input.symbol} burn)`
                   : ''}
               </>
             ) : (
@@ -688,8 +819,14 @@ export function SwapCard({
               swap never completes.
             </p>
           ) : null}
-          {fee.enabled && fee.recipient ? (
-            <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee) ?? (atomicFee ? 'The 0.30% fee is skimmed inside the swap, then the rest is traded.' : 'Burn half is swapped to YBAC with the router recipient set to the dead address, or sent to treasury if no pool exists.')}</p>
+          {fee.enabled && fee.recipient && pulseAtomic ? (
+            <p className="fee-note">{burnPlanLabel(burnPlan, feeAmount > 0n, true) ?? 'The 0.30% fee is skimmed inside the swap, then the rest is traded.'}</p>
+          ) : null}
+          {fee.enabled && fee.recipient && lifiAtomic ? (
+            <p className="fee-note">
+              The 0.30% fee goes entirely to treasury inside this swap (no YBAC burn on LI.FI chains), then the net amount
+              is routed through LI.FI.
+            </p>
           ) : null}
           {feeWarning ? <p className="fee-note warn-inline">{feeWarning}</p> : null}
           {impactLabel && trade && !wrap ? (
@@ -765,14 +902,20 @@ export function SwapCard({
           inputOverride={field === 'INPUT' && feeAmount > 0n ? `${shownInput || typed} ${input.symbol}` : undefined}
           feeLabel={
             fee.enabled && fee.recipient
-              ? `${feePolicyLabel(fee.bps)}${atomicFee ? ' · in this swap' : ''}${
+              ? `${lifiAtomic ? feePolicyLabelTreasury(fee.bps) : feePolicyLabel(fee.bps)}${
+                  atomicFee ? ' · in this swap' : ''
+                }${
                   feeAmount > 0n
                     ? ` (${formatRawAmount(feeAmount, input.decimals)} ${input.symbol})`
                     : ''
                 }`
               : 'off'
           }
-          feeNote={burnPlanLabel(burnPlan, feeAmount > 0n, atomicFee)}
+          feeNote={
+            lifiAtomic
+              ? '0.30% to treasury inside this swap (no YBAC burn).'
+              : burnPlanLabel(burnPlan, feeAmount > 0n, pulseAtomic)
+          }
           chainLabel={`${network.name} (${network.id})`}
           needsTypedConfirm={needsTypedConfirm}
           typedConfirm={typedConfirm}

@@ -2,7 +2,9 @@ import { CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { useEffect, useState } from 'react'
 import { usePublicClient } from 'wagmi'
 import { PULSE_VENUES } from '@/config/venues'
-import { getFeeConfig, feePolicyLabel } from '@/config/fees'
+import { getFeeConfig, feePolicyLabel, feePolicyLabelTreasury } from '@/config/fees'
+import { lifiAtomicFeeEnabled } from '@/config/feeSkimmer'
+import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
 import { getNetwork } from '@/config/networks'
 import type { ListedToken } from '@/config/tokens'
 import { listedToToken } from '@/config/tokens'
@@ -165,7 +167,15 @@ export function MarketPanel({
         <p>{error ?? (network.swapBackend === 'none' ? `No verified swap backend on ${network.name} yet.` : 'Enter an amount to quote.')}</p>
       )}
       <p className="fee">
-        {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : 'BagSwap fee off'} · slippage {slippage}
+        {fee.enabled && fee.recipient
+          ? network.swapBackend === 'lifi'
+            ? lifiAtomicFeeEnabled(chainId)
+              ? feePolicyLabelTreasury(fee.bps) + ' · in this swap'
+              : feePolicyLabel(fee.bps) + ' · waived until fee skimmer is set'
+            : pulseAtomicFeeEnabled(chainId)
+              ? feePolicyLabel(fee.bps) + ' · in this swap'
+              : feePolicyLabel(fee.bps)
+          : 'BagSwap fee off'} · slippage {slippage}
       </p>
       {pair ? (
         <iframe title="Market chart" className="chart" src={dexScreenerEmbed(pair, chartSlug)} loading="lazy" referrerPolicy="no-referrer" />
