@@ -10,14 +10,17 @@ import { TxStatus } from '@/components/TxStatus'
 import { WalletButton } from '@/components/WalletButton'
 import { ERC20_ABI, ROUTER_ABI } from '@/config/abis'
 import { PULSEX_V2 } from '@/config/chain'
-import { explorerAddressUrl } from '@/config/networks'
+import { explorerAddressUrl, getNetwork } from '@/config/networks'
 import { CURATED_TOKENS, isNativeListed, listedToToken, type ListedToken } from '@/config/tokens'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { useLpPositions } from '@/hooks/useLpPositions'
 import { useSettings } from '@/hooks/useSettings'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useTokenList } from '@/hooks/useTokenList'
-import { formatRawAmount, parseTypedAmount } from '@/lib/format'
+import { useUsdPrices } from '@/hooks/useUsdPrices'
+import { formatRawAmount, formatUsd, parseTypedAmount } from '@/lib/format'
+import { pricingAddress } from '@/lib/prices'
+import { swapSideFiatLabel } from '@/lib/swapFiat'
 import {
   formatExactUnits,
   liquidityErrorMessage,
@@ -74,6 +77,17 @@ export function PoolPage() {
   const balanceB = useCurrencyBalance(currencyB, 369)
   const walletReady = Boolean(isConnected && address)
   const independentAmount = field === 'A' ? amountA : amountB
+  const network = getNetwork(369)
+  const wrappedNative = network.wrappedNative?.toLowerCase() ?? null
+  const usdPrices = useUsdPrices(369, [tokenA, tokenB], true)
+  const pricesLoading = usdPrices.isLoading
+  const fiatFor = (token: ListedToken, raw: bigint | null) => {
+    const key = pricingAddress(token, wrappedNative)
+    const priceUsd = key ? usdPrices.data?.quotes.get(key)?.usd : null
+    return swapSideFiatLabel(raw, token.decimals, priceUsd ?? null, pricesLoading, formatUsd)
+  }
+  const fiatA = fiatFor(tokenA, parseTypedAmount(amountA, tokenA.decimals) ?? null)
+  const fiatB = fiatFor(tokenB, parseTypedAmount(amountB, tokenB.decimals) ?? null)
 
   useEffect(() => {
     if (!client) return
@@ -309,6 +323,7 @@ export function PoolPage() {
             label="Token A"
             token={tokenA}
             value={amountA}
+            fiat={fiatA}
             {...liquidityBalance(walletReady, balanceA, () => {
               setField('A')
               setAmountA(formatExactUnits(maxSpendable(tokenA, balanceA.value), tokenA.decimals))
@@ -323,6 +338,7 @@ export function PoolPage() {
             label="Token B"
             token={tokenB}
             value={amountB}
+            fiat={fiatB}
             {...liquidityBalance(walletReady, balanceB, () => {
               setField('B')
               setAmountB(formatExactUnits(maxSpendable(tokenB, balanceB.value), tokenB.decimals))
