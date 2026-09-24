@@ -8,6 +8,13 @@ interface ImportMetaEnv {
   readonly VITE_FEE_RECIPIENT?: string
   readonly VITE_FEE_BPS?: string
   readonly VITE_FEE_ROUTER?: string
+  readonly VITE_FEE_SKIMMERS?: string
+  readonly VITE_FEE_SKIMMER_1?: string
+  readonly VITE_FEE_SKIMMER_56?: string
+  readonly VITE_FEE_SKIMMER_137?: string
+  readonly VITE_FEE_SKIMMER_8453?: string
+  readonly VITE_FEE_SKIMMER_42161?: string
+  readonly VITE_FEE_SKIMMER_43114?: string
   readonly VITE_LIFI_API_URL?: string
   readonly VITE_LIFI_API_KEY?: string
 }

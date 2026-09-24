@@ -94,3 +94,8 @@ export function feePercentLabel(bps: number): string {
 export function feePolicyLabel(bps: number): string {
   return `BagSwap fee ${feePercentLabel(bps)} — 50% buy & burn YBAC, 50% treasury`
 }
+
+/** LI.FI atomic skim: entire 30 bps to treasury (no YBAC burn). */
+export function feePolicyLabelTreasury(bps: number): string {
+  return `BagSwap fee ${feePercentLabel(bps)} — 100% treasury`
+}

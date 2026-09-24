@@ -90,7 +90,7 @@ The fork test deploys the router against live PulseX V2 and swaps 10,000 PLS to 
 
 ## Scope that is still the old flow
 
-- **LI.FI chains.** The aggregator returns an arbitrary transaction. Sending that through this contract would be an open call, so those swaps still transfer the fee first. The burn half goes to treasury off PulseChain.
+- **LI.FI chains.** Use `BagSwapFeeSkimmer` (see `docs/fee-skimmer/`) — treasury-only 30 bps inside one tx. Do not route LI.FI through this Pulse FeeRouter.
 - **Exact-output quotes** (amount typed in “You receive”). The previous UI did not skim a fee on those, and this router is not used for them.
 - **Wrap / unwrap** and chains with no swap backend. No fee.
 - **Limit orders.** Still Switch’s partner fee, not this 30 bps skim.

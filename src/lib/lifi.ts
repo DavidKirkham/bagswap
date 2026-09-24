@@ -16,6 +16,8 @@ export type LiFiQuote = {
     toToken: { address: string; symbol: string; decimals: number; chainId: number }
     fromChainId: number
     toChainId: number
+    fromAddress?: string
+    toAddress?: string
   }
   transactionRequest?: {
     to: `0x${string}`
@@ -39,6 +41,8 @@ export async function fetchLiFiQuote(params: {
   toToken: string
   fromAmount: string
   fromAddress: string
+  /** Recipient of the swap output. Defaults to fromAddress when omitted. */
+  toAddress?: string
   slippageBips: number
 }): Promise<LiFiQuote> {
   const query = new URLSearchParams({
@@ -51,6 +55,7 @@ export async function fetchLiFiQuote(params: {
     slippage: String(params.slippageBips / 10_000),
     integrator: 'bagswap'
   })
+  if (params.toAddress) query.set('toAddress', params.toAddress)
   const key = import.meta.env.VITE_LIFI_API_KEY?.trim()
   const res = await fetch(`${LIFI_BASE}/quote?${query}`, {
     headers: {

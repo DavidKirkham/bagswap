@@ -1,0 +1,59 @@
+# BagSwapFeeSkimmer — Remix constructor args
+
+Compiler: **Solidity 0.8.24**, optimizer **on**, runs **200**. EVM: use each chain’s default (shanghai/cancun as the network requires). Contract is **unaudited**.
+
+Shared across all six deploys:
+
+| Arg | Value |
+| --- | --- |
+| `owner_` | `0x2ed4699b146cd236c483b84c6a229f67ec25ec26` |
+| `treasury_` | `0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5` |
+| `feeBps_` | `30` |
+| `initialTargets_` | `[0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]` (LI.FI Diamond) |
+
+Per-chain `wrappedNative_`:
+
+| Chain | ID | `wrappedNative_` |
+| --- | ---: | --- |
+| Ethereum | 1 | `0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2` |
+| BSC | 56 | `0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c` |
+| Polygon | 137 | `0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270` |
+| Base | 8453 | `0x4200000000000000000000000000000000000006` |
+| Arbitrum One | 42161 | `0x82aF49447D8a07e3bd95BD0d56f35241523fBab1` |
+| Avalanche | 43114 | `0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7` |
+
+## Remix “Deploy” field examples
+
+Paste as a tuple (Remix accepts comma-separated or JSON-style arrays):
+
+### Ethereum (1)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+### Avalanche (43114)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+### Base (8453)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0x4200000000000000000000000000000000000006, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+### Arbitrum One (42161)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0x82aF49447D8a07e3bd95BD0d56f35241523fBab1, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+### BSC (56)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+### Polygon (137)
+```
+0x2ed4699b146cd236c483b84c6a229f67ec25ec26, 0x572496d19cF7F770Dd8B03e2a41A84B4601AaFF5, 0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270, 30, [0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE]
+```
+
+**PulseChain (369):** do **not** deploy this contract. Keep `BagSwapFeeRouter` + YBAC burn.

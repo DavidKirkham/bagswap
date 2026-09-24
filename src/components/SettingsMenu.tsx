@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
-import { getFeeConfig, feePolicyLabel } from '@/config/fees'
+import { getFeeConfig, feePolicyLabel, feePolicyLabelTreasury } from '@/config/fees'
 import { pulseAtomicFeeEnabled } from '@/config/feeRouter'
+import { lifiAtomicFeeEnabled } from '@/config/feeSkimmer'
 import { MAX_DEFAULT_SLIPPAGE_BIPS, MAX_EXPERT_SLIPPAGE_BIPS, useSettings } from '@/hooks/useSettings'
 import { shortenAddress } from '@/lib/currency'
 
@@ -47,7 +48,8 @@ export function SettingsMenu() {
   const [open, setOpen] = useState(false)
   const { slippageBips, deadlineMinutes, expertMode, unlimitedApproval, customRpc, update } = useSettings()
   const fee = getFeeConfig()
-  const atomicFee = fee.enabled && pulseAtomicFeeEnabled(369)
+  const pulseAtomic = fee.enabled && pulseAtomicFeeEnabled(369)
+  const anyLifiSkimmer = fee.enabled && [1, 56, 137, 8453, 42161, 43114].some((id) => lifiAtomicFeeEnabled(id))
 
   return (
     <div className="settings">
@@ -173,12 +175,16 @@ export function SettingsMenu() {
               </div>
             </label>
             <p style={{ margin: 0, paddingTop: 12, borderTop: '1px solid #333', fontSize: 13, fontWeight: 650, lineHeight: 1.4 }}>
-              {fee.enabled && fee.recipient ? feePolicyLabel(fee.bps) : fee.warning}
+              {fee.enabled && fee.recipient ? (anyLifiSkimmer && !pulseAtomic ? feePolicyLabelTreasury(fee.bps) : feePolicyLabel(fee.bps)) : fee.warning}
               <small style={{ display: 'block', marginTop: 6, color: '#aaaaaa', fontSize: 12, fontWeight: 400, lineHeight: 1.45 }}>
-                50% buy & burn YBAC to the dead address, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
-                {atomicFee
-                  ? ' On PulseChain this is taken inside the swap (one confirmation after approval). Aggregator networks waive the BagSwap fee.'
-                  : ''}{' '}
+                PulseChain: 50% buy & burn YBAC, 50% treasury ({fee.recipient ? shortenAddress(fee.recipient) : 'off'}).
+                LI.FI chains with a fee skimmer: 100% of the 0.30% to treasury (no burn).
+                {pulseAtomic
+                  ? ' On PulseChain this is taken inside the swap (one confirmation after approval).'
+                  : ''}
+                {anyLifiSkimmer
+                  ? ' Configured LI.FI chains skim inside the swap via BagSwapFeeSkimmer.'
+                  : ' LI.FI chains waive the fee until a skimmer address is set.'}{' '}
                 Recipient is baked at build time and cannot be changed in the UI.
               </small>
             </p>
