@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
 import { CurrencyField } from '@/components/CurrencyField'
@@ -11,7 +12,15 @@ import { WalletButton } from '@/components/WalletButton'
 import { ERC20_ABI, ROUTER_ABI } from '@/config/abis'
 import { PULSEX_V2 } from '@/config/chain'
 import { explorerAddressUrl, getNetwork } from '@/config/networks'
-import { CURATED_TOKENS, isNativeListed, listedToToken, type ListedToken } from '@/config/tokens'
+import { WPLS_ADDRESS } from '@/config/chain'
+import {
+  CURATED_TOKENS,
+  isNativeListed,
+  listedToToken,
+  YBAC_ADDRESS,
+  YBAC_PULSEX_V2_PAIR,
+  type ListedToken
+} from '@/config/tokens'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { useLpPositions } from '@/hooks/useLpPositions'
 import { useSettings } from '@/hooks/useSettings'
@@ -29,9 +38,17 @@ import {
   readWalletBalance,
   slippageMin
 } from '@/lib/liquidity'
+import {
+  estimateWeeklyReward,
+  isRewardPair,
+  LP_REWARD_DECIMALS,
+  LP_REWARD_WEEKLY_YBAC,
+  rewardPoolPath
+} from '@/lib/lpRewards'
 import { lpUsdLabel, totalLpUsd, valueLpPosition, type LpValuation } from '@/lib/lpValue'
 import { displaySymbol, LP_SCAN_TOKEN_CAP, poolShareLabel, type LpPosition } from '@/lib/positions'
 import { simulateWrite } from '@/lib/simulate'
+import { resolveListedToken } from '@/lib/swapLink'
 import { deadlineTimestamp } from '@/lib/swap'
 import { recordLocalTx } from '@/lib/txLog'
 
@@ -71,6 +88,9 @@ export function PoolPage() {
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
   const [removing, setRemoving] = useState<LpPosition | null>(null)
   const quoteGeneration = useRef(0)
+  const [searchParams] = useSearchParams()
+  const appliedPairQuery = useRef<string | null>(null)
+  const formRef = useRef<HTMLElement | null>(null)
 
   const currencyA = listedToToken(tokenA)
   const currencyB = listedToToken(tokenB)
@@ -144,6 +164,47 @@ export function PoolPage() {
     if (lpPricesLoading) return 'Fetching public prices…'
     return `${noun} · USD unavailable`
   })()
+
+  // /pool?tokenA=…&tokenB=… preselects the add-liquidity pair (same resolver as /swap?from=…&to=…).
+  const tokenAQuery = searchParams.get('tokenA')
+  const tokenBQuery = searchParams.get('tokenB')
+  useEffect(() => {
+    if (!tokenAQuery && !tokenBQuery) return
+    const key = `${tokenAQuery ?? ''}|${tokenBQuery ?? ''}`
+    if (appliedPairQuery.current === key) return
+    const nextA = resolveListedToken(tokens, tokenAQuery, network)
+    const nextB = resolveListedToken(tokens, tokenBQuery, network)
+    // Wait for the token list if a side does not resolve yet; never apply half a pair or A === B.
+    if ((tokenAQuery && !nextA) || (tokenBQuery && !nextB)) return
+    if (nextA && nextB && nextA.address.toLowerCase() === nextB.address.toLowerCase()) return
+    appliedPairQuery.current = key
+    selectPair(nextA, nextB)
+    // selectPair only calls state setters; the query + token list are the real inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokenAQuery, tokenBQuery, tokens, network])
+
+  function selectPair(nextA: ListedToken | null, nextB: ListedToken | null) {
+    quoteGeneration.current += 1
+    if (nextA) setTokenA(nextA)
+    if (nextB) setTokenB(nextB)
+    setField('A')
+    setAmountA('')
+    setAmountB('')
+    setHint(null)
+  }
+
+  function selectRewardPair() {
+    const ybac = resolveListedToken(tokens, YBAC_ADDRESS, network)
+    const wpls = resolveListedToken(tokens, WPLS_ADDRESS, network)
+    if (ybac && wpls) selectPair(ybac, wpls)
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  // Liquidity rewards: current share of the PulseX V2 YBAC/WPLS pool × weekly reward (estimate only).
+  const rewardPosition = positions.find((position) => isRewardPair(position.pair, YBAC_PULSEX_V2_PAIR)) ?? null
+  const rewardEstimate = rewardPosition
+    ? estimateWeeklyReward(rewardPosition.lpBalance, rewardPosition.totalSupply)
+    : null
 
   useEffect(() => {
     if (!client) return
@@ -366,7 +427,38 @@ export function PoolPage() {
 
   return (
     <div className="two-panel pool-page">
-      <section className="card-kraft swap-card">
+      <section className="lp-rewards" aria-labelledby="lp-rewards-title">
+        <div className="lp-rewards-body">
+          <span className="lp-rewards-eyebrow">Liquidity rewards</span>
+          <h2 id="lp-rewards-title">
+            {LP_REWARD_WEEKLY_YBAC} YBAC every week for YBAC/WPLS liquidity providers
+          </h2>
+          <p>
+            Rewards are split by each wallet's share of the YBAC/WPLS pool on PulseX V2. A snapshot is taken every
+            Sunday, and rewards are sent to eligible wallets afterward.
+          </p>
+          {isConnected && rewardPosition && rewardEstimate != null ? (
+            <p className="lp-rewards-eligible">
+              <strong>You're eligible.</strong> Estimated weekly share: ~
+              {formatRawAmount(rewardEstimate, LP_REWARD_DECIMALS, 4)} YBAC (
+              {poolShareLabel(rewardPosition.lpBalance, rewardPosition.totalSupply)} of the pool ×{' '}
+              {LP_REWARD_WEEKLY_YBAC} YBAC). Estimate based on your current LP; the Sunday snapshot decides.
+            </p>
+          ) : null}
+          <p className="lp-rewards-fine">
+            Rewards are sent manually by the BagSwap team and may change or end at any time. Contracts are not eligible.
+          </p>
+        </div>
+        <Link
+          className="lp-rewards-cta"
+          to={rewardPoolPath(YBAC_ADDRESS, WPLS_ADDRESS)}
+          onClick={selectRewardPair}
+        >
+          Add YBAC + WPLS liquidity
+        </Link>
+      </section>
+
+      <section className="card-kraft swap-card" ref={formRef} id="add-liquidity">
         <header>
           <div>
             <h1>Add liquidity</h1>
@@ -575,6 +667,33 @@ export function PoolPage() {
         .lp-side span:first-child { min-width: 0; overflow-wrap: anywhere; }
         .lp-side-usd { color: var(--text-muted); white-space: nowrap; }
         .lp-note { margin: 0; font-size: 12px; color: var(--text-muted); }
+        .lp-rewards {
+          grid-column: 1 / -1; min-width: 0;
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
+          background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+          border-radius: var(--radius-lg); padding: 18px 22px;
+        }
+        .lp-rewards-body { flex: 1 1 420px; min-width: 0; display: grid; gap: 6px; }
+        .lp-rewards-eyebrow {
+          justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+          color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px;
+        }
+        .lp-rewards h2 { font-family: var(--font-display); font-size: 20px; line-height: 1.25; margin: 2px 0 0; color: var(--text); }
+        .lp-rewards p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+        .lp-rewards .lp-rewards-eligible { color: var(--text); font-variant-numeric: tabular-nums; }
+        .lp-rewards-eligible strong { color: var(--accent); }
+        .lp-rewards .lp-rewards-fine { font-size: 12px; color: var(--text-muted); }
+        .lp-rewards-cta {
+          flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 14px; padding: 12px 18px; font-weight: 700; text-decoration: none;
+          background: var(--accent); color: var(--on-accent); white-space: nowrap;
+        }
+        .lp-rewards-cta:hover { background: var(--accent-hover); }
+        @media (max-width: 520px) {
+          .lp-rewards { padding: 16px; }
+          .lp-rewards h2 { font-size: 18px; }
+          .lp-rewards-cta { width: 100%; box-sizing: border-box; white-space: normal; text-align: center; }
+        }
         @media (max-width: 520px) {
           .lp-total { justify-items: start; text-align: left; width: 100%; box-sizing: border-box; }
         }
