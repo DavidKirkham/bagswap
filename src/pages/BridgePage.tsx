@@ -12,13 +12,16 @@ import {
   BRIDGE_SOURCE_CHAIN_ID,
   OFFICIAL_BRIDGE_URL,
   PULSECHAIN_BRIDGE,
+  REVERSE_SIGNATURE_ETA_MINUTES,
   bridgeAsset,
-  type BridgeAsset
+  type BridgeAsset,
+  type BridgeDirection
 } from '@/config/bridge'
-import { explorerAddressUrl, explorerTxUrl, getNetwork } from '@/config/networks'
-import { CURATED_TOKENS, listedToToken, nativeListed, type ListedToken } from '@/config/tokens'
+import { explorerAddressUrl, explorerTxUrl } from '@/config/networks'
+import { listedToToken, nativeListed } from '@/config/tokens'
 import { useBridgeFee, useBridgeLimits, useEthGasBuffer, useForeignConfirmations } from '@/hooks/useBridgeData'
 import { useBridgeTracker } from '@/hooks/useBridgeTracker'
+import { useReverseBridgeTracker, useReverseClaim } from '@/hooks/useReverseBridge'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useUsdPrices } from '@/hooks/useUsdPrices'
@@ -31,56 +34,113 @@ import {
   resolveRecipient,
   validateBridgeAmount
 } from '@/lib/bridge'
-import { patchBridge, removeBridge, replaceBridgeHash, saveBridge, type PendingBridge } from '@/lib/bridgeStore'
+import { bridgeDirectionFromSearch, bridgeSourceChainId, BRIDGE_DIRECTION_PARAM } from '@/lib/bridgeRoute'
+import {
+  bridgeKey,
+  isReverse,
+  patchBridge,
+  removeBridge,
+  replaceBridgeHash,
+  saveBridge,
+  type PendingBridge,
+  type StoredBridge
+} from '@/lib/bridgeStore'
 import { shortenAddress } from '@/lib/currency'
 import { formatUsd } from '@/lib/format'
 import { pricingAddress } from '@/lib/prices'
 import { revertReason, simulateWrite } from '@/lib/simulate'
 import { buildSwapShareUrl, curatedYbac } from '@/lib/swapLink'
+import { RecoverReversePanel, ReverseBridgeItem, ReverseForm } from './BridgeReverse'
+import { ETH_NETWORK, PULSE_NETWORK, ethListed, isUserRejection, limitText, pulseListed } from './bridgeShared'
 
-const ETH_NETWORK = getNetwork(BRIDGE_SOURCE_CHAIN_ID)
-const PULSE_NETWORK = getNetwork(BRIDGE_DEST_CHAIN_ID)
-/** "Practically unlimited" — the live limits are 500B per tx / 1T per day at verification time. */
-const HUGE = 10n ** 9n
+type Direction = BridgeDirection
 
-function ethListed(asset: BridgeAsset): ListedToken {
-  if (asset.ethAddress === null) return { ...nativeListed(ETH_NETWORK), logoURI: asset.logoURI }
-  return {
-    chainId: BRIDGE_SOURCE_CHAIN_ID,
-    address: asset.ethAddress,
-    symbol: asset.symbol,
-    name: asset.name,
-    decimals: asset.decimals,
-    logoURI: asset.logoURI,
-    source: 'curated'
+export function BridgePage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const direction: Direction = bridgeDirectionFromSearch(searchParams)
+  const { isConnected } = useAccount()
+  const { ensureChain, walletChainId } = useEnsureNetwork()
+  const confirmations = useForeignConfirmations()
+  const { bridges, ethBlock, now } = useBridgeTracker()
+  const { pulseBlock, now: reverseNow } = useReverseBridgeTracker()
+
+  const setDirection = (next: Direction) => {
+    if (next === direction) return
+    const params = new URLSearchParams(searchParams)
+    if (next === 'pls-to-eth') params.set(BRIDGE_DIRECTION_PARAM, 'pulsechain')
+    else params.delete(BRIDGE_DIRECTION_PARAM)
+    setSearchParams(params, { replace: true })
+    // Prompt the wallet onto the new source chain right away.
+    const chain = bridgeSourceChainId(next)
+    if (isConnected && walletChainId !== chain) void ensureChain(chain)
   }
-}
 
-function pulseListed(asset: BridgeAsset): ListedToken {
-  const curated = CURATED_TOKENS.find((token) => token.address.toLowerCase() === asset.pulseAddress.toLowerCase())
   return (
-    curated ?? {
-      chainId: BRIDGE_DEST_CHAIN_ID,
-      address: asset.pulseAddress,
-      symbol: asset.pulseSymbol,
-      name: asset.pulseName,
-      decimals: asset.decimals,
-      source: 'curated'
-    }
+    <div className="two-panel bridge-page">
+      <section className="card-kraft bridge-card">
+        <header>
+          <h1>Bridge</h1>
+          <p>
+            {direction === 'eth-to-pls' ? 'Ethereum → PulseChain' : 'PulseChain → Ethereum'} · official PulseChain bridge
+          </p>
+        </header>
+
+        <div className="bridge-dir" role="radiogroup" aria-label="Bridge direction">
+          {(
+            [
+              ['eth-to-pls', 'Ethereum → PulseChain'],
+              ['pls-to-eth', 'PulseChain → Ethereum']
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={direction === value}
+              className={direction === value ? 'on' : ''}
+              onClick={() => setDirection(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="bridge-notice" role="note">
+          <strong>Run by PulseChain, not BagSwap.</strong> Your wallet sends straight to the official PulseChain bridge
+          contracts. BagSwap adds no fee and never holds your funds.{' '}
+          {direction === 'eth-to-pls' ? (
+            <>
+              Transfers are not instant (usually {BRIDGE_ETA_MINUTES.low}–{BRIDGE_ETA_MINUTES.high} min). You pay gas in
+              ETH on Ethereum.
+            </>
+          ) : (
+            <>
+              PulseChain → Ethereum takes two steps: send on PulseChain (gas in PLS), then — once the bridge validators
+              have signed, usually {REVERSE_SIGNATURE_ETA_MINUTES.low}–{REVERSE_SIGNATURE_ETA_MINUTES.high} min — you
+              claim on Ethereum (gas in ETH).
+            </>
+          )}
+        </div>
+
+        {direction === 'eth-to-pls' ? <ForwardForm /> : <ReverseForm />}
+      </section>
+
+      <BridgeTracker
+        bridges={bridges}
+        ethBlock={ethBlock}
+        pulseBlock={pulseBlock}
+        now={now}
+        reverseNow={reverseNow}
+        confirmations={confirmations.data ?? 65}
+        direction={direction}
+      />
+
+      <style>{BRIDGE_CSS}</style>
+    </div>
   )
 }
 
-function limitText(value: bigint, asset: BridgeAsset): string {
-  if (value >= HUGE * 10n ** BigInt(asset.decimals)) return 'No practical cap'
-  return `${formatTokenAmount(value, asset.decimals)} ${asset.symbol}`
-}
-
-function isUserRejection(err: unknown): boolean {
-  const text = err instanceof Error ? `${err.name} ${err.message}` : String(err)
-  return /user rejected|user denied|rejected the request|UserRejectedRequestError/i.test(text)
-}
-
-export function BridgePage() {
+function ForwardForm() {
   const [searchParams] = useSearchParams()
   const [asset, setAsset] = useState<BridgeAsset>(() => bridgeAsset(searchParams.get('asset')) ?? BRIDGE_ASSETS[0])
   const [typed, setTyped] = useState('')
@@ -108,7 +168,6 @@ export function BridgePage() {
   const limits = useBridgeLimits(asset)
   const gasBuffer = useEthGasBuffer()
   const confirmations = useForeignConfirmations()
-  const { bridges, ethBlock, now } = useBridgeTracker()
 
   const onEthereum = isConnected && walletChainId === BRIDGE_SOURCE_CHAIN_ID
   const balanceKnown = isConnected && !balance.isLoading && !balance.isError
@@ -278,19 +337,7 @@ export function BridgePage() {
   const receiveListed = pulseListed(asset)
 
   return (
-    <div className="two-panel bridge-page">
-      <section className="card-kraft bridge-card">
-        <header>
-          <h1>Bridge</h1>
-          <p>Ethereum → PulseChain · official PulseChain bridge</p>
-        </header>
-
-        <div className="bridge-notice" role="note">
-          <strong>Run by PulseChain, not BagSwap.</strong> Your wallet sends straight to the official PulseChain bridge
-          contracts. BagSwap adds no fee and never holds your funds. Transfers are not instant (usually{' '}
-          {BRIDGE_ETA_MINUTES.low}–{BRIDGE_ETA_MINUTES.high} min). You pay gas in ETH on Ethereum.
-        </div>
-
+    <>
         <div className="bridge-assets" role="radiogroup" aria-label="Asset">
           {BRIDGE_ASSETS.map((item) => (
             <button
@@ -475,40 +522,55 @@ export function BridgePage() {
             PulseChain mediator
           </a>
         </p>
-      </section>
-
-      <BridgeTracker bridges={bridges} ethBlock={ethBlock} now={now} confirmations={confirmations.data ?? 65} />
-
-      <style>{BRIDGE_CSS}</style>
-    </div>
+    </>
   )
 }
 
 function BridgeTracker({
   bridges,
   ethBlock,
+  pulseBlock,
   now,
-  confirmations
+  reverseNow,
+  confirmations,
+  direction
 }: {
-  bridges: PendingBridge[]
+  bridges: StoredBridge[]
   ethBlock: bigint | null
+  pulseBlock: bigint | null
   now: number
+  reverseNow: number
   confirmations: number
+  direction: Direction
 }) {
+  const { claim, states } = useReverseClaim()
   return (
     <section className="card-kraft bridge-track">
       <h2>Your bridges</h2>
       {bridges.length === 0 ? (
         <p className="bridge-dim">
-          Bridges you start here are tracked in this browser until they arrive on PulseChain.
+          Bridges you start here are tracked in this browser until they arrive (Ethereum → PulseChain) or until you
+          claim them on Ethereum (PulseChain → Ethereum).
         </p>
       ) : (
         <ul>
-          {bridges.map((item) => (
-            <BridgeItem key={item.ethTxHash} item={item} ethBlock={ethBlock} now={now} confirmations={confirmations} />
-          ))}
+          {bridges.map((item) =>
+            isReverse(item) ? (
+              <ReverseBridgeItem
+                key={bridgeKey(item)}
+                item={item}
+                pulseBlock={pulseBlock}
+                now={reverseNow}
+                claimState={states[bridgeKey(item)]}
+                onClaim={() => void claim(bridgeKey(item))}
+              />
+            ) : (
+              <BridgeItem key={bridgeKey(item)} item={item} ethBlock={ethBlock} now={now} confirmations={confirmations} />
+            )
+          )}
         </ul>
       )}
+      <RecoverReversePanel defaultOpen={direction === 'pls-to-eth' && bridges.every((item) => !isReverse(item))} />
       <p className="bridge-fine">
         Full bridge history (and recovery for anything stuck) is on the{' '}
         <a href={OFFICIAL_BRIDGE_URL} target="_blank" rel="noreferrer">
@@ -657,6 +719,30 @@ const BRIDGE_CSS = `
     background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
     font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
   }
+  .bridge-dir {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+  }
+  .bridge-dir button {
+    border: 0; border-radius: 999px; min-height: 44px; padding: 8px 10px; background: transparent;
+    color: var(--text-muted); font-weight: 700; font-size: 14px; line-height: 1.2;
+  }
+  .bridge-dir button.on { background: var(--accent); color: var(--on-accent); }
+  .bridge-warn {
+    margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface-3); color: var(--text-muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  .bridge-warn strong { color: var(--text); }
+  .bridge-recover { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .bridge-recover summary { cursor: pointer; font-weight: 650; font-size: 14px; min-height: 32px; }
+  .bridge-recover p { margin: 6px 0 8px; line-height: 1.45; }
+  .bridge-recover form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bridge-recover form input { flex: 1 1 220px; width: auto; }
+  .bridge-recover form button {
+    border: 1px solid var(--accent); border-radius: 12px; padding: 10px 16px; min-height: 48px;
+    background: var(--accent); color: var(--on-accent); font-weight: 700;
+  }
+  .bridge-recover form button:disabled { opacity: 0.55; cursor: not-allowed; }
   .bridge-assets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
   .bridge-assets button {
     display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px;
@@ -713,7 +799,8 @@ const BRIDGE_CSS = `
   .bridge-track ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
   .bridge-item { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
   .bridge-item.failed { border-color: var(--danger); }
-  .bridge-item.arrived { border-color: var(--success); }
+  .bridge-item.arrived, .bridge-item.claimed { border-color: var(--success); }
+  .bridge-item.ready { border-color: var(--accent); }
   .bridge-item-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
   .bridge-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
   .bridge-steps > li { display: flex; gap: 10px; font-size: 14px; color: var(--text-muted); }
@@ -733,6 +820,9 @@ const BRIDGE_CSS = `
     background: var(--surface-3); color: var(--text); font-weight: 650; font-size: 13px;
   }
   .bridge-item-actions button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .bridge-item-actions button.claim { flex: 1 1 100%; min-height: 48px; font-size: 15px; }
+  .bridge-item-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .bridge-item .tx-status { margin: 8px 0 0; }
   @media (max-width: 720px) {
     .bridge-card, .bridge-track { padding: 16px; }
     .bridge-card h1 { font-size: 28px; }
@@ -744,5 +834,7 @@ const BRIDGE_CSS = `
     .bridge-field { padding: 12px; }
     .bridge-field input { font-size: 22px; }
     .bridge-assets button { flex: 1 1 30%; justify-content: center; padding: 8px 10px 8px 6px; }
+    .bridge-dir button { font-size: 13px; padding: 6px; }
+    .bridge-details > div { flex-wrap: wrap; }
   }
 `

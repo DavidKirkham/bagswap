@@ -155,7 +155,7 @@ One Vite/React app. Marketing and the DEX ship together.
 | `/pool` | PulseX V2 liquidity (PulseChain) |
 | `/explore` | Token lists |
 | `/portfolio` | Balances + local activity |
-| `/bridge` | Ethereum → PulseChain via the official PulseChain bridge (no BagSwap fee; `npm run verify:bridge` re-checks the contracts) |
+| `/bridge` | Ethereum ⇄ PulseChain via the official PulseChain bridge. `?from=pulsechain` selects PulseChain → Ethereum (send on PulseChain, then claim on Ethereum once validators sign; claims can be resumed from a PulseChain tx hash). No BagSwap fee; `npm run verify:bridge` re-checks the contracts in both directions (Node 22.6+) |
 
 Legacy `#/swap` hashes redirect to `/swap` on the web. The desktop app still uses hash routes under `file://` and opens on Swap.
 
