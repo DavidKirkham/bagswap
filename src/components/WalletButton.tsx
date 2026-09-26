@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAccount, useConnect, useDisconnect } from 'wagmi'
+import { getNetwork } from '@/config/networks'
 import { walletConnectConfigured } from '@/config/wagmi'
 import { useActiveChainId } from '@/hooks/useActiveChain'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
+import { isBridgePath } from '@/lib/bridgeRoute'
 import { shortenAddress } from '@/lib/currency'
 
 function connectorLabel(name: string): string {
@@ -15,7 +18,10 @@ export function WalletButton() {
   const { address, isConnected, chainId } = useAccount()
   const { connect, connectors, isPending, error } = useConnect()
   const { disconnect } = useDisconnect()
-  const { network } = useActiveChainId()
+  const { network: activeNetwork } = useActiveChainId()
+  const { pathname } = useLocation()
+  // Bridge deposits are sent on Ethereum; every other tab follows the active chain.
+  const network = isBridgePath(pathname) ? getNetwork(1) : activeNetwork
   const { ensureChain, switching } = useEnsureNetwork()
   const [open, setOpen] = useState(false)
 

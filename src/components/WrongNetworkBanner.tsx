@@ -1,10 +1,15 @@
+import { useLocation } from 'react-router-dom'
 import { useActiveChainId } from '@/hooks/useActiveChain'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
+import { isBridgePath } from '@/lib/bridgeRoute'
 
 export function WrongNetworkBanner() {
   const { network } = useActiveChainId()
   const { ensureChain, switching, error, walletChainId, isConnected } = useEnsureNetwork()
+  const { pathname } = useLocation()
 
+  // The Bridge tab runs on Ethereum and shows its own switch prompt.
+  if (isBridgePath(pathname)) return null
   if (!isConnected || walletChainId == null || walletChainId === network.id) return null
 
   return (
