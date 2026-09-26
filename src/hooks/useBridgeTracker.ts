@@ -3,12 +3,12 @@ import { zeroAddress } from 'viem'
 import { usePublicClient } from 'wagmi'
 import { AMB_ABI, BRIDGE_DEST_CHAIN_ID, BRIDGE_SOURCE_CHAIN_ID, PULSECHAIN_BRIDGE, TOKENS_BRIDGED_EVENT } from '@/config/bridge'
 import { extractBridgeMessage } from '@/lib/bridge'
-import { listBridges, patchBridge, subscribeBridges, type PendingBridge } from '@/lib/bridgeStore'
+import { isForward, listBridges, patchBridge, subscribeBridges, type PendingBridge, type StoredBridge } from '@/lib/bridgeStore'
 
 const POLL_MS = 20_000
 const PULSE_LOG_WINDOW = 10_000n
 
-export function useBridgeList(): PendingBridge[] {
+export function useBridgeList(): StoredBridge[] {
   return useSyncExternalStore(subscribeBridges, listBridges, listBridges)
 }
 
@@ -27,7 +27,7 @@ export function useBridgeTracker() {
   const [ethBlock, setEthBlock] = useState<bigint | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const busy = useRef(false)
-  const openCount = bridges.filter((b) => b.status === 'submitted' || b.status === 'waiting').length
+  const openCount = bridges.filter((b) => isForward(b) && (b.status === 'submitted' || b.status === 'waiting')).length
 
   useEffect(() => {
     if (!eth || !pls || openCount === 0) return
@@ -41,7 +41,7 @@ export function useBridgeTracker() {
         const head = await eth!.getBlockNumber().catch(() => null)
         if (!cancelled && head != null) setEthBlock(head)
         await Promise.allSettled(
-          listBridges().map(async (item) => {
+          listBridges().filter(isForward).map(async (item) => {
             if (cancelled) return
             if (item.status === 'submitted') {
               const next = await checkEthereum(item)

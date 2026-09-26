@@ -20,7 +20,7 @@
     "desktop:build:linux": "npm run build:electron && electron-builder --linux AppImage --x64 --publish never",
     "verify:pulsechain": "node scripts/verify-pulsechain.mjs",
     "verify:venues": "node scripts/verify-venues.mjs",
-    "verify:bridge": "node scripts/verify-bridge.mjs",
+    "verify:bridge": "node --experimental-strip-types scripts/verify-bridge.mjs",
     "test:bridge": "node --experimental-strip-types scripts/check-bridge.ts",
     "test:fee-router": "forge test --root contracts --no-match-path test/fork/* -vv",
     "test:fee-router:fork": "forge test --root contracts --match-path test/fork/* -vv",
