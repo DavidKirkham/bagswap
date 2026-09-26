@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { TokenAddress } from '@/components/TokenAddress'
 import { TokenLogo } from '@/components/TokenLogo'
 import type { ListedToken } from '@/config/tokens'
 import { useActiveChainId } from '@/hooks/useActiveChain'
@@ -158,6 +159,7 @@ export function ExplorePage() {
                   stats={statsFor(token, network.wrappedNative, statsQuery.data?.stats)}
                   pending={statsQuery.isPending}
                   window={window}
+                  chainId={chainId}
                 />
               ))
             )}
@@ -244,7 +246,7 @@ export function ExplorePage() {
         .token-cell { display: flex; gap: 10px; align-items: center; min-width: 168px; }
         .token-cell div { min-width: 0; }
         .token-cell strong { display: block; }
-        .token-cell span {
+        .token-cell .token-name {
           display: block;
           color: var(--text-muted);
           font-size: 12px;
@@ -306,8 +308,10 @@ function TokenRow({
   token,
   stats,
   pending,
-  window
+  window,
+  chainId
 }: {
+  chainId: number
   rank: number
   token: ListedToken
   stats?: TokenMarketStats
@@ -324,7 +328,8 @@ function TokenRow({
           <TokenLogo token={token} />
           <div>
             <strong>{token.symbol}</strong>
-            <span>{token.name}</span>
+            <span className="token-name">{token.name}</span>
+            <TokenAddress chainId={chainId} token={token} />
           </div>
         </div>
       </td>
