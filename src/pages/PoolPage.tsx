@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { maxUint256 } from 'viem'
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi'
 import { CurrencyField } from '@/components/CurrencyField'
-import { PositionAmounts, RemoveLiquidityModal } from '@/components/RemoveLiquidityModal'
+import { RemoveLiquidityModal } from '@/components/RemoveLiquidityModal'
 import { SettingsMenu } from '@/components/SettingsMenu'
 import { TokenLogo } from '@/components/TokenLogo'
 import { TokenModal } from '@/components/TokenModal'
@@ -29,6 +29,7 @@ import {
   readWalletBalance,
   slippageMin
 } from '@/lib/liquidity'
+import { lpUsdLabel, totalLpUsd, valueLpPosition, type LpValuation } from '@/lib/lpValue'
 import { displaySymbol, LP_SCAN_TOKEN_CAP, poolShareLabel, type LpPosition } from '@/lib/positions'
 import { simulateWrite } from '@/lib/simulate'
 import { deadlineTimestamp } from '@/lib/swap'
@@ -88,6 +89,61 @@ export function PoolPage() {
   }
   const fiatA = fiatFor(tokenA, parseTypedAmount(amountA, tokenA.decimals) ?? null)
   const fiatB = fiatFor(tokenB, parseTypedAmount(amountB, tokenB.decimals) ?? null)
+
+  // Your liquidity: value each LP position from the same USD price book as Swap / Add liquidity / Portfolio.
+  const positionTokens = useMemo(() => {
+    const unique = new Map<string, ListedToken>()
+    for (const position of positions) {
+      for (const token of [position.token0, position.token1]) {
+        const key = token.address.toLowerCase()
+        if (!unique.has(key)) unique.set(key, token)
+      }
+    }
+    return [...unique.values()]
+  }, [positions])
+  const lpPrices = useUsdPrices(369, positionTokens, positions.length > 0)
+  const lpPricesLoading = lpPrices.isLoading
+  const valuations = useMemo(() => {
+    const priceOf = (token: ListedToken) => {
+      const key = pricingAddress(token, wrappedNative)
+      return key ? (lpPrices.data?.quotes.get(key)?.usd ?? null) : null
+    }
+    const map = new Map<string, LpValuation>()
+    for (const position of positions) {
+      map.set(
+        position.id,
+        valueLpPosition(
+          {
+            lpBalance: position.lpBalance,
+            totalSupply: position.totalSupply,
+            reserve0: position.reserve0,
+            reserve1: position.reserve1,
+            decimals0: position.token0.decimals,
+            decimals1: position.token1.decimals
+          },
+          priceOf(position.token0),
+          priceOf(position.token1)
+        )
+      )
+    }
+    return map
+  }, [positions, lpPrices.data, wrappedNative])
+  const lpTotal = useMemo(
+    () => totalLpUsd(positions.map((position) => valuations.get(position.id)?.usd ?? null)),
+    [positions, valuations]
+  )
+  const showLpTotal = Boolean(isConnected && !loading && !positionsError && positions.length > 0)
+  const lpTotalValue = lpTotal.priced > 0 ? formatUsd(lpTotal.total) : lpPricesLoading ? '…' : '—'
+  const lpTotalNote = (() => {
+    const count = positions.length
+    const noun = `${count} position${count === 1 ? '' : 's'}`
+    if (lpTotal.priced > 0 && lpTotal.partial) {
+      return `${noun} · partial — ${lpTotal.unpriced} unpriced`
+    }
+    if (lpTotal.priced > 0) return noun
+    if (lpPricesLoading) return 'Fetching public prices…'
+    return `${noun} · USD unavailable`
+  })()
 
   useEffect(() => {
     if (!client) return
@@ -375,9 +431,18 @@ export function PoolPage() {
       </section>
 
       <aside className="card-dark positions">
-        <header>
-          <h2>Your liquidity</h2>
-          <p>LP balances on PulseX V1/V2, 9inch V2, and SparkSwap V2 among listed tokens.</p>
+        <header className="positions-head">
+          <div>
+            <h2>Your liquidity</h2>
+            <p>LP balances on PulseX V1/V2, 9inch V2, and SparkSwap V2 among listed tokens.</p>
+          </div>
+          {showLpTotal ? (
+            <div className="lp-total" aria-live="polite">
+              <span className="lp-total-label">Total value</span>
+              <strong>{lpTotalValue}</strong>
+              <span className="lp-total-note">{lpTotalNote}</span>
+            </div>
+          ) : null}
         </header>
         {!isConnected ? (
           <div className="empty">
@@ -396,34 +461,55 @@ export function PoolPage() {
           </p>
         ) : (
           <ul>
-            {positions.map((position) => (
-              <li key={position.id}>
-                <div className="pair-head">
-                  <TokenLogo token={position.token0} />
-                  <TokenLogo token={position.token1} />
-                  <div>
-                    <strong>
-                      {displaySymbol(position.token0)} / {displaySymbol(position.token1)}
-                    </strong>
-                    <em>
-                      {position.venue.name} · {poolShareLabel(position.lpBalance, position.totalSupply)} of pool
-                    </em>
+            {positions.map((position) => {
+              const valuation = valuations.get(position.id)
+              const sides = [
+                { token: position.token0, amount: valuation?.amount0 ?? 0n, usd: valuation?.usd0 ?? null },
+                { token: position.token1, amount: valuation?.amount1 ?? 0n, usd: valuation?.usd1 ?? null }
+              ]
+              const unpriced = sides.filter((side) => side.usd == null).map((side) => displaySymbol(side.token))
+              return (
+                <li key={position.id}>
+                  <div className="pair-head">
+                    <TokenLogo token={position.token0} />
+                    <TokenLogo token={position.token1} />
+                    <div>
+                      <strong>
+                        {displaySymbol(position.token0)} / {displaySymbol(position.token1)}
+                      </strong>
+                      <em>
+                        {position.venue.name} · {poolShareLabel(position.lpBalance, position.totalSupply)} of pool
+                      </em>
+                    </div>
+                    <span className="lp-usd" title="Estimated USD value of your share of the pool">
+                      {lpUsdLabel(valuation?.usd, lpPricesLoading, formatUsd)}
+                    </span>
                   </div>
-                </div>
-                <p className="amounts">
-                  <PositionAmounts position={position} />
-                </p>
-                <p className="lp">
-                  LP {formatRawAmount(position.lpBalance, 18, 6)}{' '}
-                  <a href={explorerAddressUrl(369, position.pair)} target="_blank" rel="noopener noreferrer">
-                    pair
-                  </a>
-                </p>
-                <button type="button" className="remove" onClick={() => setRemoving(position)}>
-                  Remove
-                </button>
-              </li>
-            ))}
+                  <div className="lp-underlying">
+                    {sides.map((side) => (
+                      <div className="lp-side" key={side.token.address}>
+                        <span>
+                          {formatRawAmount(side.amount, side.token.decimals, 6)} {displaySymbol(side.token)}
+                        </span>
+                        <span className="lp-side-usd">{lpUsdLabel(side.usd, lpPricesLoading, formatUsd)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {!lpPricesLoading && valuation?.usd == null && unpriced.length > 0 ? (
+                    <p className="lp-note">No USD price for {unpriced.join(' or ')} — position value unavailable.</p>
+                  ) : null}
+                  <p className="lp">
+                    LP {formatRawAmount(position.lpBalance, 18, 6)}{' '}
+                    <a href={explorerAddressUrl(369, position.pair)} target="_blank" rel="noopener noreferrer">
+                      pair
+                    </a>
+                  </p>
+                  <button type="button" className="remove" onClick={() => setRemoving(position)}>
+                    Remove
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
       </aside>
@@ -466,8 +552,32 @@ export function PoolPage() {
         .pair-head .token-logo:nth-child(2) { margin-left: -10px; box-shadow: 0 0 0 2px var(--surface-2); }
         .pair-head div { display: grid; min-width: 0; }
         .pair-head em { font-style: normal; font-size: 12px; color: var(--text-muted); }
-        .amounts, .lp { margin: 0; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
-        .lp { color: var(--text-muted); }
+        .lp { margin: 0; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .positions-head { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; justify-content: space-between; }
+        .positions-head > div:first-child { flex: 1 1 220px; min-width: 0; }
+        .lp-total {
+          display: grid; gap: 2px; justify-items: end; text-align: right;
+          background: var(--surface-2); border: 1px solid var(--line);
+          border-radius: var(--radius-lg); padding: 10px 14px;
+        }
+        .lp-total-label { font-size: 12px; color: var(--text-muted); }
+        .lp-total strong { font-size: 22px; line-height: 1.15; color: var(--text); font-variant-numeric: tabular-nums; }
+        .positions header .lp-total-note, .lp-total-note { font-size: 12px; color: var(--text-muted); margin: 0; }
+        .pair-head .lp-usd {
+          margin-left: auto; padding-left: 8px; white-space: nowrap;
+          font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums;
+        }
+        .lp-underlying { display: grid; gap: 4px; }
+        .lp-side {
+          display: flex; justify-content: space-between; gap: 12px;
+          font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+        }
+        .lp-side span:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .lp-side-usd { color: var(--text-muted); white-space: nowrap; }
+        .lp-note { margin: 0; font-size: 12px; color: var(--text-muted); }
+        @media (max-width: 520px) {
+          .lp-total { justify-items: start; text-align: left; width: 100%; box-sizing: border-box; }
+        }
         .remove {
           justify-self: start; border: 1px solid var(--line); border-radius: 999px;
           background: var(--accent-soft); color: var(--accent); padding: 8px 14px; font-weight: 650;
