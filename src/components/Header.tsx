@@ -14,6 +14,7 @@ export function Header() {
         <NavLink to="/pool">Pool</NavLink>
         <NavLink to="/explore">Explore</NavLink>
         <NavLink to="/portfolio">Portfolio</NavLink>
+        <NavLink to="/bridge">Bridge</NavLink>
       </nav>
       <div className="end">
         <ChainSwitcher />
@@ -79,6 +80,8 @@ export function Header() {
         }
         @media (max-width: 480px) {
           .topbar { width: calc(100% - 12px); }
+          nav { gap: 4px; }
+          nav a { padding: 12px 11px; }
         }
       `}</style>
     </header>
