@@ -16,3 +16,4 @@ contracts/cache
 contracts/broadcast
 *.tsbuildinfo
 Thumbs.db
+.vercel

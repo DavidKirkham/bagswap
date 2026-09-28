@@ -25,15 +25,17 @@
     "test:lp-value": "node --experimental-strip-types scripts/check-lp-value.ts",
     "test:lp-rewards": "node --experimental-strip-types scripts/check-lp-rewards.ts",
     "test:token-address": "node --experimental-strip-types scripts/check-token-address.ts",
+    "test:burn-receipt": "node --experimental-strip-types scripts/check-burn-receipt.ts",
     "test:fee-router": "forge test --root contracts --no-match-path test/fork/* -vv",
     "test:fee-router:fork": "forge test --root contracts --match-path test/fork/* -vv",
     "networks:enrich": "node scripts/enrich-networks.mjs",
-    "icons": "node scripts/generate-icons.mjs && node scripts/generate-og.mjs"
+    "icons": "node scripts/generate-icons.mjs && node --experimental-strip-types scripts/generate-og.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.67.2",
     "@uniswap/sdk-core": "^7.19.3",
     "@uniswap/v2-sdk": "^4.21.4",
+    "@vercel/og": "^0.11.1",
     "jsbi": "^3.2.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
