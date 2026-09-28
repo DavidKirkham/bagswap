@@ -35,11 +35,13 @@ import {
   type FeeRouterOrder
 } from '@/lib/atomicFeeSwap'
 import { recordLocalTx } from '@/lib/txLog'
+import { parseBurnReceipt, type BurnReceipt } from '@/lib/burnReceipt'
 import { buildSwapShareUrl } from '@/lib/swapLink'
 import { watchListedToken } from '@/lib/watchAsset'
 import { pricingAddress } from '@/lib/prices'
 import { decimalStringToBigInt, quotientToBigInt, swapSideFiatLabel, swapSideRaw } from '@/lib/swapFiat'
 import { assertNoTransferTax, transferTaxHintFromRevert } from '@/lib/transferTax'
+import { BurnReceiptShare } from './BurnReceiptShare'
 import { ConfirmModal } from './ConfirmModal'
 import { CurrencyField } from './CurrencyField'
 import { LimitForm } from './LimitForm'
@@ -99,6 +101,7 @@ export function SwapCard({
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null)
   const [feeWarning, setFeeWarning] = useState<string | null>(null)
+  const [burnReceipt, setBurnReceipt] = useState<{ tx: `0x${string}`; receipt: BurnReceipt } | null>(null)
   const [burnPlan, setBurnPlan] = useState<BurnPlan | null>(null)
   const [shareStatus, setShareStatus] = useState<string | null>(null)
   const [addTokenStatus, setAddTokenStatus] = useState<'idle' | 'adding' | 'added' | 'rejected' | 'unsupported'>('idle')
@@ -351,6 +354,8 @@ export function SwapCard({
     } as never)
     setTxHash(hash)
     const receipt = await client.waitForTransactionReceipt({ hash })
+    const parsedBurn = parseBurnReceipt(receipt, feeRouter)
+    setBurnReceipt(parsedBurn ? { tx: hash, receipt: parsedBurn } : null)
     if (staleBurn) {
       setFeeWarning('Burn quote was stale, so the full fee went to treasury inside this swap.')
     } else {
@@ -572,6 +577,7 @@ export function SwapCard({
     setStatus(null)
     setTxHash(null)
     setFeeWarning(null)
+    setBurnReceipt(null)
     setOfferAddToken(false)
     setAddTokenStatus('idle')
     try {
@@ -845,6 +851,9 @@ export function SwapCard({
           {pulseError && chainId === 369 && !wrap ? <p className="status">{pulseError}</p> : null}
           {lifiError && network.swapBackend === 'lifi' && !wrap ? <p className="status">{lifiError}</p> : null}
           <TxStatus hash={txHash} chainId={chainId} message={status} error={error} />
+          {burnReceipt && burnReceipt.tx === txHash && burnReceipt.receipt.burned ? (
+            <BurnReceiptShare tx={burnReceipt.tx} receipt={burnReceipt.receipt} />
+          ) : null}
           {txHash ? (
             <p>
               <a href={explorerTxUrl(chainId, txHash)} target="_blank" rel="noopener noreferrer">

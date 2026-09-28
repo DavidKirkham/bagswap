@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import type { ListedToken } from '@/config/tokens'
 import { useRecentSwaps } from '@/hooks/useRecentSwaps'
+import { receiptPath } from '@/lib/burnReceipt'
 import { formatSwapTime } from '@/lib/recentSwaps'
 
 export function RecentSwaps({ chainId, tokens }: { chainId: number; tokens: ListedToken[] }) {
@@ -22,9 +24,16 @@ export function RecentSwaps({ chainId, tokens }: { chainId: number; tokens: List
             <li key={swap.hash}>
               <span className="when">{formatSwapTime(swap.at)}</span>
               <span className="pair">{swap.pairSummary}</span>
-              <a href={swap.explorerUrl} target="_blank" rel="noopener noreferrer">
-                Tx
-              </a>
+              <span className="links">
+                {swap.source === 'fee-router' ? (
+                  <Link to={receiptPath(swap.hash)} title="Burn receipt you can share">
+                    Receipt
+                  </Link>
+                ) : null}
+                <a href={swap.explorerUrl} target="_blank" rel="noopener noreferrer">
+                  Tx
+                </a>
+              </span>
             </li>
           ))}
         </ul>
@@ -46,6 +55,7 @@ export function RecentSwaps({ chainId, tokens }: { chainId: number; tokens: List
           overflow-wrap: anywhere;
           line-height: 1.35;
         }
+        .recent-swaps .links { display: inline-flex; gap: 2px; align-items: center; }
         .recent-swaps a {
           color: var(--accent);
           font-weight: 650;
@@ -63,7 +73,7 @@ export function RecentSwaps({ chainId, tokens }: { chainId: number; tokens: List
           }
           .recent-swaps .when { grid-area: when; }
           .recent-swaps .pair { grid-area: pair; white-space: normal; }
-          .recent-swaps a { grid-area: tx; align-self: center; }
+          .recent-swaps .links { grid-area: tx; align-self: center; }
         }
       `}</style>
     </aside>

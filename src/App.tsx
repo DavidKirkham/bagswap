@@ -11,6 +11,7 @@ import { ExplorePage } from './pages/ExplorePage'
 import { LandingPage } from './pages/LandingPage'
 import { PoolPage } from './pages/PoolPage'
 import { PortfolioPage } from './pages/PortfolioPage'
+import { ReceiptPage } from './pages/ReceiptPage'
 import { SwapPage } from './pages/SwapPage'
 import './styles/landing.css'
 
@@ -58,6 +59,7 @@ export function App() {
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/bridge" element={<BridgePage />} />
+          <Route path="/receipt/:tx" element={<ReceiptPage />} />
         </Route>
       </Routes>
     </>
