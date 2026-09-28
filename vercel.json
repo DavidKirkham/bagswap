@@ -4,8 +4,13 @@
   "outputDirectory": "dist",
   "functions": {
     "api/receipt-image.ts": { "includeFiles": "{api/_fonts/*.ttf,public/tokens/ybac.png}", "maxDuration": 15 },
-    "api/receipt-page.ts": { "includeFiles": "dist/index.html", "maxDuration": 10 }
+    "api/receipt-page.ts": { "includeFiles": "dist/index.html", "maxDuration": 10 },
+    "api/gas-drop/claim.ts": { "maxDuration": 60 },
+    "api/gas-drop/sweep.ts": { "maxDuration": 60 },
+    "api/gas-drop/register.ts": { "maxDuration": 15 },
+    "api/gas-drop/status.ts": { "maxDuration": 15 }
   },
+  "crons": [{ "path": "/api/gas-drop/sweep", "schedule": "*/5 * * * *" }],
   "rewrites": [
     { "source": "/receipt/:tx", "destination": "/api/receipt-page?tx=:tx" },
     { "source": "/switch-api/:path*", "destination": "https://quote.switch.win/:path*" },

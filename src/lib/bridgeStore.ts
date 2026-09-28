@@ -9,6 +9,9 @@
  */
 import { BRIDGE_ASSETS, type BridgeAssetKey } from '../config/bridge.ts'
 import type { ReverseStatus } from './bridgeReverse.ts'
+import type { GasDropEntry, GasDropEntryStatus } from './gasDrop.ts'
+
+export type { GasDropEntry, GasDropEntryStatus }
 
 export type BridgeStatus = 'submitted' | 'waiting' | 'arrived' | 'failed'
 
@@ -29,6 +32,8 @@ export type PendingBridge = {
   pulseTxHash?: `0x${string}`
   arrivedAt?: number
   error?: string
+  /** Free gas on arrival (bagswap.me web only). Absent = not offered for this bridge. */
+  gasDrop?: GasDropEntry
 }
 
 export type ReverseBridge = {
@@ -85,6 +90,22 @@ const STATUSES: BridgeStatus[] = ['submitted', 'waiting', 'arrived', 'failed']
 const REVERSE_STATUSES: ReverseStatus[] = ['sent', 'signing', 'ready', 'claiming', 'claimed', 'failed']
 const MESSAGE = /^0x(?:[0-9a-fA-F]{2}){79,2048}$/
 const ASSET_KEYS = new Set<string>(BRIDGE_ASSETS.map((asset) => asset.key))
+const GAS_DROP_STATUSES: GasDropEntryStatus[] = ['registered', 'waiting', 'sent', 'ineligible']
+
+export function sanitizeGasDrop(value: unknown): GasDropEntry | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  if (typeof v.status !== 'string' || !GAS_DROP_STATUSES.includes(v.status as GasDropEntryStatus)) return null
+  const out: GasDropEntry = { status: v.status as GasDropEntryStatus }
+  if (typeof v.dropTxHash === 'string' && HASH.test(v.dropTxHash)) out.dropTxHash = v.dropTxHash as `0x${string}`
+  if (typeof v.amountPls === 'string' && /^[\d,]{1,20}$/.test(v.amountPls)) out.amountPls = v.amountPls
+  if (typeof v.message === 'string') out.message = v.message.slice(0, 200)
+  if (typeof v.checkedAt === 'number' && Number.isFinite(v.checkedAt)) out.checkedAt = v.checkedAt
+  if (typeof v.attempts === 'number' && Number.isInteger(v.attempts) && v.attempts >= 0) out.attempts = Math.min(v.attempts, 1000)
+  // "sent" without a hash is not trustworthy; ask the server again.
+  if (out.status === 'sent' && !out.dropTxHash) out.status = 'waiting'
+  return out
+}
 
 /** Drop anything malformed — localStorage is user-editable. */
 export function sanitizeReverse(value: unknown): ReverseBridge | null {
@@ -173,6 +194,8 @@ export function sanitizeBridge(value: unknown): PendingBridge | null {
   if (typeof v.pulseTxHash === 'string' && HASH.test(v.pulseTxHash)) out.pulseTxHash = v.pulseTxHash as `0x${string}`
   if (typeof v.arrivedAt === 'number' && Number.isFinite(v.arrivedAt)) out.arrivedAt = v.arrivedAt
   if (typeof v.error === 'string') out.error = v.error.slice(0, 300)
+  const gasDrop = sanitizeGasDrop(v.gasDrop)
+  if (gasDrop) out.gasDrop = gasDrop
   return out
 }
 

@@ -23,6 +23,7 @@ import { useBridgeFee, useBridgeLimits, useEthGasBuffer, useForeignConfirmations
 import { useBridgeTracker } from '@/hooks/useBridgeTracker'
 import { useReverseBridgeTracker, useReverseClaim } from '@/hooks/useReverseBridge'
 import { useEnsureNetwork } from '@/hooks/useEnsureNetwork'
+import { gasDropAvailableHere, registerGasDrop, useGasDropClaims, useGasDropStatus } from '@/hooks/useGasDrop'
 import { useCurrencyBalance } from '@/hooks/useTokenBalance'
 import { useUsdPrices } from '@/hooks/useUsdPrices'
 import {
@@ -47,6 +48,7 @@ import {
 } from '@/lib/bridgeStore'
 import { shortenAddress } from '@/lib/currency'
 import { formatUsd } from '@/lib/format'
+import { GAS_DROP_COPY, GAS_DROP_MARKER, gasDropFormPlan, type GasDropStatusResponse } from '@/lib/gasDrop'
 import { pricingAddress } from '@/lib/prices'
 import { revertReason, simulateWrite } from '@/lib/simulate'
 import { buildSwapShareUrl, curatedYbac } from '@/lib/swapLink'
@@ -63,6 +65,7 @@ export function BridgePage() {
   const confirmations = useForeignConfirmations()
   const { bridges, ethBlock, now } = useBridgeTracker()
   const { pulseBlock, now: reverseNow } = useReverseBridgeTracker()
+  useGasDropClaims(bridges)
 
   const setDirection = (next: Direction) => {
     if (next === direction) return
@@ -187,6 +190,10 @@ function ForwardForm() {
   const received = check.raw != null && feeAmount != null ? check.raw - feeAmount : null
 
   const recipient = customOn ? resolveRecipient(customRecipient, address) : resolveRecipient('', address)
+  const gasDrop = useGasDropStatus(recipient.ok ? recipient.address : null)
+  const receivedUsdValue =
+    received != null && received > 0n && usdPrice != null ? Number(formatUnits(received, asset.decimals)) * usdPrice : null
+  const gasDropPlan = gasDropFormPlan(gasDrop.data ?? null, receivedUsdValue)
 
   const usdOf = (raw: bigint | null) => {
     if (raw == null || raw <= 0n) return null
@@ -290,15 +297,18 @@ function ForwardForm() {
               functionName: call.functionName,
               args: call.args,
               value: call.value,
-              chainId: BRIDGE_SOURCE_CHAIN_ID
+              chainId: BRIDGE_SOURCE_CHAIN_ID,
+              dataSuffix: GAS_DROP_MARKER
             })
           : await writeContractAsync({
               address: call.address,
               abi: call.abi,
               functionName: call.functionName,
               args: call.args,
-              chainId: BRIDGE_SOURCE_CHAIN_ID
+              chainId: BRIDGE_SOURCE_CHAIN_ID,
+              dataSuffix: GAS_DROP_MARKER
             })
+      const withGasDrop = gasDropPlan.register && gasDropAvailableHere()
       saveBridge({
         ethTxHash: hash,
         asset: asset.key,
@@ -307,8 +317,10 @@ function ForwardForm() {
         sender: address,
         recipient: to,
         submittedAt: Date.now(),
-        status: 'submitted'
+        status: 'submitted',
+        ...(withGasDrop ? { gasDrop: { status: 'registered' as const } } : {})
       })
+      if (withGasDrop) registerGasDrop(hash)
       setTxHash(hash)
       setTyped('')
       setStatus('Submitted on Ethereum. Track it under “Your bridges”.')
@@ -321,6 +333,7 @@ function ForwardForm() {
               patchBridge(hash, { status: 'failed', error: 'Cancelled in your wallet. Nothing was bridged.' })
             } else {
               replaceBridgeHash(hash, replacement.transaction.hash)
+              if (withGasDrop) registerGasDrop(replacement.transaction.hash)
             }
           }
         })
@@ -404,6 +417,7 @@ function ForwardForm() {
             MAX keeps about {formatTokenAmount(buffer, 18)} ETH back for Ethereum gas.
           </p>
         ) : null}
+        {gasDropPlan.show && gasDrop.data ? <GasDropOffer status={gasDrop.data} line={gasDropPlan.line} tone={gasDropPlan.tone} /> : null}
 
         <div className="bridge-receive">
           <div>
@@ -678,6 +692,7 @@ function BridgeItem({
             ) : null}
           </div>
         </li>
+        {item.gasDrop ? <GasDropStep item={item} /> : null}
       </ol>
       {item.status === 'failed' ? (
         <p className="bridge-error">
@@ -703,6 +718,48 @@ function BridgeItem({
             Dismiss
           </button>
         ) : null}
+      </div>
+    </li>
+  )
+}
+
+function GasDropOffer({ status, line, tone }: { status: GasDropStatusResponse; line: string; tone: 'ok' | 'muted' }) {
+  return (
+    <div className="gas-drop-offer" role="note">
+      <p>
+        <span aria-hidden="true">⛽ </span>
+        {GAS_DROP_COPY.offer(status.dropPls, status.minUsd)}
+      </p>
+      <p className={tone === 'ok' ? 'gas-drop-ok' : 'bridge-dim'}>{line}</p>
+      <p className="bridge-hint">{GAS_DROP_COPY.rules}</p>
+    </div>
+  )
+}
+
+function GasDropStep({ item }: { item: PendingBridge }) {
+  const drop = item.gasDrop
+  if (!drop) return null
+  const arrived = item.status === 'arrived'
+  const done = drop.status === 'sent'
+  return (
+    <li className={done ? 'done' : arrived && drop.status !== 'ineligible' ? 'active' : ''}>
+      <span className="dot" aria-hidden="true" />
+      <div>
+        Free gas for swaps{' '}
+        {done && drop.dropTxHash ? (
+          <a href={explorerTxUrl(BRIDGE_DEST_CHAIN_ID, drop.dropTxHash)} target="_blank" rel="noreferrer">
+            PulseScan
+          </a>
+        ) : null}
+        {done ? (
+          <p className="gas-drop-ok">✓ {GAS_DROP_COPY.sent(drop.amountPls ?? '')}. You’re ready to swap.</p>
+        ) : drop.status === 'ineligible' ? (
+          <p className="bridge-dim">Not sent: {drop.message ?? 'this bridge does not qualify.'}</p>
+        ) : !arrived ? (
+          item.status === 'failed' ? null : <p className="bridge-dim">Checked after the transfer arrives. Subject to daily supply.</p>
+        ) : (
+          <p className="bridge-dim">{drop.status === 'waiting' && drop.message ? drop.message : GAS_DROP_COPY.sending}</p>
+        )}
       </div>
     </li>
   )
@@ -823,6 +880,14 @@ const BRIDGE_CSS = `
   .bridge-item-actions button.claim { flex: 1 1 100%; min-height: 48px; font-size: 15px; }
   .bridge-item-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
   .bridge-item .tx-status { margin: 8px 0 0; }
+  .gas-drop-offer {
+    margin-top: 12px; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--accent);
+    background: var(--accent-soft); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere;
+  }
+  .gas-drop-offer p { margin: 0; }
+  .gas-drop-offer p + p { margin-top: 4px; }
+  .gas-drop-offer .bridge-hint { margin-top: 4px; }
+  .gas-drop-ok { color: var(--success); font-weight: 650; font-size: 13px; }
   @media (max-width: 720px) {
     .bridge-card, .bridge-track { padding: 16px; }
     .bridge-card h1 { font-size: 28px; }

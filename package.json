@@ -26,6 +26,7 @@
     "test:lp-rewards": "node --experimental-strip-types scripts/check-lp-rewards.ts",
     "test:token-address": "node --experimental-strip-types scripts/check-token-address.ts",
     "test:burn-receipt": "node --experimental-strip-types scripts/check-burn-receipt.ts",
+    "test:gas-drop": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/check-gas-drop.ts",
     "test:fee-router": "forge test --root contracts --no-match-path test/fork/* -vv",
     "test:fee-router:fork": "forge test --root contracts --match-path test/fork/* -vv",
     "networks:enrich": "node scripts/enrich-networks.mjs",
