@@ -30,14 +30,15 @@
     "test:fee-router": "forge test --root contracts --no-match-path test/fork/* -vv",
     "test:fee-router:fork": "forge test --root contracts --match-path test/fork/* -vv",
     "networks:enrich": "node scripts/enrich-networks.mjs",
-    "icons": "node scripts/generate-icons.mjs && node --experimental-strip-types scripts/generate-og.ts"
+    "icons": "node scripts/generate-icons.mjs && node --experimental-strip-types scripts/generate-og.ts",
+    "prepare": "node scripts/prepare-vercel-og.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.67.2",
     "@uniswap/sdk-core": "^7.19.3",
     "@uniswap/v2-sdk": "^4.21.4",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/og": "^0.11.1",
+    "@vercel/og": "1.0.3",
     "jsbi": "^3.2.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -57,6 +58,10 @@
     "typescript": "^5.8.2",
     "vite": "^6.2.1",
     "wait-on": "^8.0.2"
+  },
+  "overrides": {
+    "fflate": "0.7.5",
+    "sharp": "0.35.5"
   },
   "build": {
     "appId": "com.bagswap.desktop",

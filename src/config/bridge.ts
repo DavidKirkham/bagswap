@@ -7,7 +7,7 @@
  * PulseChain bridge contracts. No BagSwap fee, router, skimmer or custody is involved.
  *
  * SOURCES (fetched 2026-09-25):
- *  - https://bridge.pulsechain.com/version.json → official release v1.1.5
+ *  - https://bridge.pulsechain.com/version.json → official release v1.1.7
  *    (gitlab.com/pulsechaincom/pulsechain-bridge-server), IPFS build
  *    bafybeidiqi4vctdd4b4w25aknradtdioh63phuqmobyu5fp6kutfjih36q.
  *  - That build's static/js/main.3cb38ca5.js "mainnet⥊pulse" config:
@@ -299,7 +299,8 @@ export const BRIDGE_ERC20_ABI = [
 // REVERSE DIRECTION: PulseChain (369) → Ethereum (1)
 // =====================================================================================
 /*
- * SOURCES (fetched 2026-09-26): the same official v1.1.5 IPFS build (main.js):
+ * SOURCES (fetched 2026-09-26 from the then-current v1.1.5 IPFS build (main.js);
+ * the official release is now v1.1.7):
  *  - Token mode: homeMediator.nativeTokenAddress(token) ≠ 0 → "erc677" → the UI sends
  *    token.transferAndCall(homeMediator, amount, receiver) (no approval step).
  *  - "Receive native ETH" for WETH-from-Ethereum: transferAndCall data = helper[1] ++ receiver,

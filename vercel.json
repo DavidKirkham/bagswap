@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/receipt-image.ts": { "includeFiles": "{api/_fonts/*.ttf,public/tokens/ybac.png}", "maxDuration": 15 },
+    "api/receipt-image.ts": { "includeFiles": "{api/_fonts/*.ttf,public/tokens/ybac.png,node_modules/@vercel/og/dist/hb.wasm}", "maxDuration": 15 },
     "api/receipt-page.ts": { "includeFiles": "dist/index.html", "maxDuration": 10 }
   },
   "rewrites": [
