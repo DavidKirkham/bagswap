@@ -6,8 +6,7 @@ export const DEFAULT_RPCS = [
   import.meta.env.VITE_PULSECHAIN_RPC,
   import.meta.env.VITE_PULSECHAIN_RPC_FALLBACK,
   'https://rpc.pulsechain.com',
-  'https://pulsechain-rpc.publicnode.com',
-  'https://rpc-pulsechain.g4mm4.io'
+  'https://pulsechain-rpc.publicnode.com'
 ].filter((value, index, list): value is string => Boolean(value) && list.indexOf(value) === index)
 
 /**
